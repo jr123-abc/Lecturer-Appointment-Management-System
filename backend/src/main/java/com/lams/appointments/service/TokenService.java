@@ -22,8 +22,7 @@ import com.lams.appointments.model.AuthToken;
 import com.lams.appointments.model.TokenType;
 import com.lams.appointments.repository.AuthTokenRepository;
 
-// Email verification / password reset wala one-time tokens.
-// Email ekata yanne raw token eka. Database eke store wenne SHA-256 hash eka witharai.
+
 @Service
 public class TokenService {
 
@@ -54,7 +53,6 @@ public class TokenService {
         return token;
     }
 
-    // Valid, use nokala, expire nowuna token eka atomic widiha "used" karanawa. Ekama token eka dekak use karanna be.
     public AuthToken consume(String token, TokenType type) {
         Query query = new Query(Criteria.where("tokenHash").is(hash(token))
                 .and("type").is(type.name())

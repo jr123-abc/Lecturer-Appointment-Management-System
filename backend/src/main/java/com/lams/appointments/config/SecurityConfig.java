@@ -26,7 +26,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity   // @PreAuthorize("hasRole('STUDENT')") wage deval wada karanna
+@EnableMethodSecurity  
 public class SecurityConfig {
 
     @Bean
@@ -35,7 +35,7 @@ public class SecurityConfig {
                                            RestAuthenticationEntryPoint entryPoint,
                                            RestAccessDeniedHandler deniedHandler) throws Exception {
         http
-                // Cookie/session nathuwa Bearer token header ekak use karana nisa CSRF off
+              
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -57,8 +57,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Spring Boot ekin "user + generated password" default account eka hadanna epa kiyala meka denawa.
-    // Apita login karanne AuthService + JWT walin, ethakota meka kisiwita use wenne na.
+   
     @Bean
     public UserDetailsService userDetailsService() {
         return username -> {

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import com.lams.appointments.exception.ApiException;
 
-// Brute-force protection: ekama email ekata 5 parak password waradi unoth minit 15k lock karanawa.
 @Service
 public class LoginAttemptService {
 

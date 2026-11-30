@@ -1,7 +1,14 @@
 package com.lams.appointments.service;
 
+import java.time.Duration;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 import static org.springframework.data.mongodb.core.query.Query.query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 import com.lams.appointments.dto.DtoMapper;
 import com.lams.appointments.dto.LoginRequest;
@@ -16,12 +23,6 @@ import com.lams.appointments.model.Role;
 import com.lams.appointments.model.TokenType;
 import com.lams.appointments.repository.UserRepository;
 import com.lams.appointments.security.JwtService;
-import java.time.Duration;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
@@ -54,11 +55,9 @@ public class AuthService {
         this.attempts = attempts;
         this.mongo = mongo;
         this.frontendUrl = frontendUrl.endsWith("/") ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl;
-        // Email eka nathi welawathe BCrypt time ekama spend karanna (timing attack walin ahuwenna)
         this.dummyHash = encoder.encode("not-a-real-password");
     }
 
-    // ---------------------------------------------------------------- registration + email verification
 
     public MessageResponse register(RegisterRequest req) {
         String email = Emails.normalize(req.email());
@@ -101,7 +100,6 @@ public class AuthService {
         return new MessageResponse("Email verified. You can now sign in.");
     }
 
-    // Hama welawema ekama answer eka (email eka register wela thiyenawada kiyala therum ganna bari wenna)
     public MessageResponse resendVerification(String rawEmail) {
         userRepo.findByEmail(Emails.normalize(rawEmail))
                 .filter(u -> u.isActive() && !u.isEmailVerified())
@@ -109,7 +107,6 @@ public class AuthService {
         return new MessageResponse("If that account exists and is not yet verified, a new verification email has been sent.");
     }
 
-    // ---------------------------------------------------------------- login / logout
 
     public LoginResponse login(LoginRequest req) {
         String email = Emails.normalize(req.email());
@@ -121,7 +118,6 @@ public class AuthService {
             attempts.recordFailure(email);
             throw ApiException.unauthorized("Invalid email or password.");
         }
-        // Password hari nisa dan puluwan hethuwa kiyanna
         if (!user.isActive()) {
             throw ApiException.forbidden("This account has been deactivated. Please contact the administrator.");
         }
@@ -133,13 +129,11 @@ public class AuthService {
         return new LoginResponse(mapper.toUser(user), jwt.generateToken(user));
     }
 
-    // Stateless JWT logout: tokenVersion eka +1 karanawa, ethakota kalin dena okkoma token reject wenawa
     public void logout(AppUser user) {
         mongo.updateFirst(query(where("_id").is(user.getId())), new Update().inc("tokenVersion", 1), AppUser.class);
         audit.record(user, "LOGOUT", "Sessions invalidated");
     }
 
-    // ---------------------------------------------------------------- password reset
 
     public MessageResponse forgotPassword(String rawEmail) {
         userRepo.findByEmail(Emails.normalize(rawEmail))
@@ -167,7 +161,6 @@ public class AuthService {
         return new MessageResponse("Password updated. You can now sign in with your new password.");
     }
 
-    // ---------------------------------------------------------------- helpers
 
     private void sendVerificationEmail(AppUser user) {
         String token = tokens.issue(user.getId(), TokenType.EMAIL_VERIFICATION, Duration.ofHours(24));

@@ -1,5 +1,11 @@
 package com.lams.appointments.service;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.stereotype.Service;
+
 import com.lams.appointments.dto.DtoMapper;
 import com.lams.appointments.dto.LecturerResponse;
 import com.lams.appointments.dto.SlotResponse;
@@ -7,10 +13,6 @@ import com.lams.appointments.exception.ApiException;
 import com.lams.appointments.model.AppUser;
 import com.lams.appointments.model.Role;
 import com.lams.appointments.repository.UserRepository;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import org.springframework.stereotype.Service;
 
 @Service
 public class LecturerService {
@@ -25,7 +27,6 @@ public class LecturerService {
         this.mapper = mapper;
     }
 
-    // Name or department walin search (case-insensitive). Optional department filter.
     public List<LecturerResponse> search(String query, String department) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         String dept = department == null ? "" : department.trim();

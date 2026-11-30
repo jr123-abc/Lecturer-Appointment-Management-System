@@ -4,8 +4,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-// date/start/end ISO strings widiha store karanawa ("2026-11-24", "09:00").
-// ISO dates string widiha compare karanna puluwan, time-zone prashna na.
+
 @Document(collection = "availability_slots")
 @CompoundIndex(def = "{'lecturerId': 1, 'date': 1}")
 public class AvailabilitySlot {
@@ -15,10 +14,10 @@ public class AvailabilitySlot {
     private String date;
     private String start;
     private String end;
-    private String mode;           // Physical | Online
+    private String mode;          
     private String location;
     private int capacity = 1;
-    private int booked = 0;        // gannapu seats
+    private int booked = 0;        
     private boolean active = true;
 
     public Long getId() { return id; }

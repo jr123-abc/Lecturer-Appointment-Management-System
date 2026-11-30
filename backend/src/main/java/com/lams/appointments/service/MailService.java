@@ -9,7 +9,6 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
-// SMTP configure karala nathnam email eka backend console ekata print wenawa (dev mode).
 @Service
 public class MailService {
 

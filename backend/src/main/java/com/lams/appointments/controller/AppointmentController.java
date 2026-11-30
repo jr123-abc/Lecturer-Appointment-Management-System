@@ -32,7 +32,7 @@ public class AppointmentController {
         this.appointmentService = appointmentService;
     }
 
-    // Students witharai book karanna puluwan
+    
     @PostMapping
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<AppointmentResponse> book(@AuthenticationPrincipal AppUser me,
@@ -40,7 +40,6 @@ public class AppointmentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(appointmentService.book(me, req));
     }
 
-    // History: student = thamange (organizer/participant), lecturer = thamange slots, admin = okkoma. Optional ?status=PENDING
     @GetMapping("/my")
     public List<AppointmentResponse> history(@AuthenticationPrincipal AppUser me,
                                              @RequestParam(required = false) String status) {
@@ -52,7 +51,6 @@ public class AppointmentController {
         return appointmentService.getOne(me, id);
     }
 
-    // React eke thiyena endpoint eka: cancel (student), approve/reject (lecturer)
     @PatchMapping("/{id}/status")
     public AppointmentResponse changeStatus(@AuthenticationPrincipal AppUser me, @PathVariable Long id,
                                             @Valid @RequestBody StatusUpdateRequest req) {
