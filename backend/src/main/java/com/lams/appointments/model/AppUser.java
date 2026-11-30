@@ -1,6 +1,7 @@
 package com.lams.appointments.model;
 
 import java.time.Instant;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -11,22 +12,22 @@ public class AppUser {
     private Long id;
     private String name;
     @Indexed(unique = true)
-    private String email;            // lower-case walin store karanawa
-    private String passwordHash;     // BCrypt hash, raw password kisiwita store karanne na
+    private String email;            
+    private String passwordHash;     
     private Role role;
     private String department;
-    private boolean active = true;           // account activate/deactivate
-    private boolean emailVerified = false;   // true wenakan login be
-    private int tokenVersion = 0;            // logout/password change wenakota wadi wenawa, old JWT wala kaal ivara wenawa
+    private boolean active = true;           
+    private boolean emailVerified = false;   
+    private int tokenVersion = 0;            
     private Instant createdAt = Instant.now();
 
-    // student fields
+    
     @Indexed(unique = true, sparse = true)
     private String studentNumber;
     private Integer studyYear;
     private String phone;
 
-    // lecturer fields (Member 3 meke wadi karanawa)
+    
     private String title;
     private String bio;
 

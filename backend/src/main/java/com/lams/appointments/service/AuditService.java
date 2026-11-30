@@ -10,7 +10,6 @@ import com.lams.appointments.model.AppUser;
 import com.lams.appointments.model.AuditLog;
 import com.lams.appointments.repository.AuditLogRepository;
 
-// Member 3 ekka shared. Meka log record karanna witharai. Viewing/immutability Member 3 ge.
 @Service
 public class AuditService {
 
@@ -35,7 +34,6 @@ public class AuditService {
             entry.setCreatedAt(Instant.now());
             repo.insert(entry);
         } catch (RuntimeException e) {
-            // audit fail unata user ge request eka fail wenna epa
             log.warn("Could not write audit log entry {}: {}", action, e.getMessage());
         }
     }

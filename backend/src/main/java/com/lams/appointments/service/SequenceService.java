@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import com.lams.appointments.model.DatabaseSequence;
 
-// MongoDB wala auto-increment nathi nisa 1,2,3 ids hadanawa. Increment eka atomic.
 @Service
 public class SequenceService {
 

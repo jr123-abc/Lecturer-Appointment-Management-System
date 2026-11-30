@@ -15,12 +15,12 @@ public class Appointment {
     @Indexed
     private Long slotId;
     @Indexed
-    private Long lecturerId;          // slot eken copy karanawa, lecturer ge requests ilaga query karanna
-    private Long organizerId;         // request eka hadapu student
+    private Long lecturerId;          
+    private Long organizerId;         
     private String organizerName;
     @Indexed
-    private List<Long> participants = new ArrayList<>();   // student ids, organizer ekath ekka
-    private String type;              // Individual | Group
+    private List<Long> participants = new ArrayList<>();   
+    private String type;              
     private String reason;
     private AppointmentStatus status = AppointmentStatus.PENDING;
     private String lecturerNote = "";

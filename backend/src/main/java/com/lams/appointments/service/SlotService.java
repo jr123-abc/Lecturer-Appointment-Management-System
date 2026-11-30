@@ -1,10 +1,9 @@
 package com.lams.appointments.service;
 
-import com.lams.appointments.model.AvailabilitySlot;
-import com.lams.appointments.repository.SlotRepository;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -12,7 +11,9 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-// Member 3 ekka shared. Oyage kotasa: slots balanna + seat capacity (reserve/release).
+import com.lams.appointments.model.AvailabilitySlot;
+import com.lams.appointments.repository.SlotRepository;
+
 @Service
 public class SlotService {
 
@@ -28,7 +29,6 @@ public class SlotService {
         this.time = time;
     }
 
-    // Lecturer kenekge active, anagathe, seat ithuru slots
     public List<AvailabilitySlot> availableForLecturer(Long lecturerId) {
         Instant now = Instant.now();
         return slotRepo.findByLecturerIdAndActiveTrueAndDateGreaterThanEqual(lecturerId, time.today().toString())
@@ -39,7 +39,6 @@ public class SlotService {
                 .toList();
     }
 
-    // Seats gannawa, overbooking wenne na. Compare-and-swap: "booked" eka kiyapu agayatama thiyenawanam witharai update wenawa.
     public boolean reserveSeats(Long slotId, int seats) {
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             AvailabilitySlot slot = slotRepo.findById(slotId).orElse(null);

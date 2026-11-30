@@ -1,5 +1,20 @@
 package com.lams.appointments.service;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Service;
+
 import com.lams.appointments.dto.AddParticipantRequest;
 import com.lams.appointments.dto.AppointmentResponse;
 import com.lams.appointments.dto.BookingRequest;
@@ -14,22 +29,8 @@ import com.lams.appointments.model.Role;
 import com.lams.appointments.repository.AppointmentRepository;
 import com.lams.appointments.repository.SlotRepository;
 import com.lams.appointments.repository.UserRepository;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.springframework.data.mongodb.core.FindAndModifyOptions;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.stereotype.Service;
 
-// Oyage kotasa: book, cancel, status rules, group participants, conflict checks.
-// Member 3 meke same status endpoint eka use karala notes/attendance/completion add karanawa.
+
 @Service
 public class AppointmentService {
 
@@ -62,7 +63,6 @@ public class AppointmentService {
         this.mapper = mapper;
     }
 
-    // ------------------------------------------------------------------ create
 
     public AppointmentResponse book(AppUser student, BookingRequest req) {
         AvailabilitySlot slot = slotRepo.findById(req.slotId())
@@ -72,7 +72,6 @@ public class AppointmentService {
         }
         assertNoConflict(student.getId(), slot, true);
 
-        // Mulinma seat eka gannawa (atomic, overbook wenne na). Appointment save wenne nathnam seat eka ayeth denawa.
         if (!slotService.reserveSeats(slot.getId(), 1)) {
             throw ApiException.conflict("This slot is full or no longer available.");
         }
@@ -102,7 +101,6 @@ public class AppointmentService {
         return mapper.toAppointment(appointment);
     }
 
-    // ------------------------------------------------------------------ read
 
     public List<AppointmentResponse> history(AppUser actor, String statusFilter) {
         AppointmentStatus filter = null;
@@ -132,7 +130,6 @@ public class AppointmentService {
         return mapper.toAppointment(appointment);
     }
 
-    // ------------------------------------------------------------------ status changes (cancel / approve / reject / complete)
 
     public AppointmentResponse changeStatus(AppUser actor, Long id, StatusUpdateRequest req) {
         Appointment appointment = find(id);
@@ -149,8 +146,6 @@ public class AppointmentService {
             throw ApiException.conflict("Cannot change status from " + appointment.getStatus() + " to " + target + ".");
         }
 
-        // Atomic: status eka "kiyapu agayatama" thiyenawanam witharai wenas wenawa. Student cancel karana welawema
-        // lecturer approve kalath ekak witharai wada karanawa, seats dekak release wenne na.
         Query query = new Query(Criteria.where("_id").is(id).and("status").is(appointment.getStatus().name()));
         Update update = new Update().set("status", target.name()).set("decidedAt", new Date());
         String note = req.lecturerNote() == null ? "" : req.lecturerNote().trim();
@@ -184,7 +179,6 @@ public class AppointmentService {
         return mapper.toAppointment(updated);
     }
 
-    // ------------------------------------------------------------------ group participants
 
     public AppointmentResponse addParticipant(AppUser actor, Long id, AddParticipantRequest req) {
         Appointment appointment = find(id);
@@ -223,7 +217,6 @@ public class AppointmentService {
         return mapper.toAppointment(updated);
     }
 
-    // Organizer: organizer nathi anith kenekwa ain karanna puluwan. Participant: thamanwa witharai ain karanna (leave) puluwan.
     public AppointmentResponse removeParticipant(AppUser actor, Long id, Long studentId) {
         Appointment appointment = find(id);
         requireAccess(actor, appointment);
@@ -260,13 +253,11 @@ public class AppointmentService {
         return mapper.toAppointment(updated);
     }
 
-    // ------------------------------------------------------------------ helpers
 
     private Appointment find(Long id) {
         return appointmentRepo.findById(id).orElseThrow(() -> ApiException.notFound("Appointment not found."));
     }
 
-    // Sambandha nathi kenekta "forbidden" nemei "not found" denawa, ethakota ids probe karanna bari wenawa.
     private void requireAccess(AppUser actor, Appointment appointment) {
         boolean allowed = switch (actor.getRole()) {
             case ADMIN -> true;
@@ -287,7 +278,6 @@ public class AppointmentService {
         }
     }
 
-    // Ekama slot ekata dekak request karanna bae, ekama welawata overlap wena appointments dekak thiyenna bae.
     private void assertNoConflict(Long studentId, AvailabilitySlot slot, boolean self) {
         List<Appointment> active = appointmentRepo.findActiveByParticipant(studentId);
         if (active.isEmpty()) {
