@@ -22,8 +22,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-// app.seed.enabled=true nam, app eka start wenakota demo data hadanawa (lecturer@lams.lk kalin nathnam witharai).
-// Slot dates "ada idan" ganna nisa hama welawema bookable.
+
 @Component
 public class DataSeeder implements CommandLineRunner {
 
