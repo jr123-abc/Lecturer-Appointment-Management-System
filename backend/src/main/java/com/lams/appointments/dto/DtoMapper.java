@@ -10,7 +10,6 @@ import com.lams.appointments.model.AvailabilitySlot;
 import com.lams.appointments.model.Notification;
 import com.lams.appointments.service.TimeHelper;
 
-// Entity -> response. Password hash wage deval API response ekata yanne na.
 @Component
 public class DtoMapper {
 
