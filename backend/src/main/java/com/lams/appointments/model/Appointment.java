@@ -24,6 +24,7 @@ public class Appointment {
     private String reason;
     private AppointmentStatus status = AppointmentStatus.PENDING;
     private String lecturerNote = "";
+    private String cancellationReason = "";
     private Instant requestedAt = Instant.now();
     private Instant decidedAt;
 
@@ -47,6 +48,8 @@ public class Appointment {
     public void setStatus(AppointmentStatus status) { this.status = status; }
     public String getLecturerNote() { return lecturerNote; }
     public void setLecturerNote(String lecturerNote) { this.lecturerNote = lecturerNote; }
+    public String getCancellationReason() { return cancellationReason; }
+    public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
     public Instant getRequestedAt() { return requestedAt; }
     public void setRequestedAt(Instant requestedAt) { this.requestedAt = requestedAt; }
     public Instant getDecidedAt() { return decidedAt; }
