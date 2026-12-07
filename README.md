@@ -71,6 +71,23 @@ npm run dev
 
 Backend configuration and execution instructions will be updated according to the implemented Spring Boot project.
 
+### Email delivery
+
+Account verification, password reset, and appointment notifications are sent by the backend mail service. Configure SMTP through Spring Boot environment variables before starting the backend:
+
+```text
+SPRING_MAIL_HOST=<SMTP host>
+SPRING_MAIL_PORT=587
+SPRING_MAIL_USERNAME=<SMTP username>
+SPRING_MAIL_PASSWORD=<SMTP password>
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
+MAIL_FROM=<verified sender address>
+FRONTEND_URL=<public frontend URL>
+```
+
+Keep SMTP credentials in environment variables or a local, untracked configuration file; do not commit them. Without SMTP configuration, development emails are written to the backend log and are not delivered.
+
 ## 7. Team Responsibilities
 
 | Member | Responsibilities |

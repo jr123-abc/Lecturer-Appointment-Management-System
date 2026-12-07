@@ -37,6 +37,7 @@ public class DtoMapper {
         return new AppointmentResponse(a.getId(), a.getSlotId(), a.getLecturerId(), a.getOrganizerId(),
                 a.getOrganizerId(), a.getOrganizerName(), new ArrayList<>(a.getParticipants()), a.getType(),
                 a.getReason(), a.getStatus(), a.getLecturerNote() == null ? "" : a.getLecturerNote(),
+                a.getCancellationReason() == null ? "" : a.getCancellationReason(),
                 time.format(a.getRequestedAt()), time.format(a.getDecidedAt()));
     }
 

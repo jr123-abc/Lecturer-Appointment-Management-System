@@ -6,5 +6,6 @@ import jakarta.validation.constraints.Size;
 
 public record StatusUpdateRequest(
         @NotNull AppointmentStatus status,
-        @Size(max = 500) String lecturerNote) {
+        @Size(max = 500) String lecturerNote,
+        @Size(max = 500) String cancellationReason) {
 }

@@ -142,6 +142,11 @@ public class AppointmentService {
         if (actor.getRole() == Role.STUDENT && !actor.getId().equals(appointment.getOrganizerId())) {
             throw ApiException.forbidden("Only the organizer can cancel this appointment. Participants can leave it instead.");
         }
+        String cancellationReason = req.cancellationReason() == null ? "" : req.cancellationReason().trim();
+        if (actor.getRole() == Role.STUDENT && target == AppointmentStatus.CANCELLED
+                && cancellationReason.isBlank()) {
+            throw ApiException.badRequest("A reason is required to cancel an appointment.");
+        }
         if (!AppointmentRules.isValidTransition(appointment.getStatus(), target)) {
             throw ApiException.conflict("Cannot change status from " + appointment.getStatus() + " to " + target + ".");
         }
@@ -152,6 +157,9 @@ public class AppointmentService {
         if (actor.getRole() != Role.STUDENT && !note.isEmpty()) {
             update.set("lecturerNote", note);
         }
+        if (target == AppointmentStatus.CANCELLED && !cancellationReason.isEmpty()) {
+            update.set("cancellationReason", cancellationReason);
+        }
         Appointment updated = mongo.findAndModify(query, update, FindAndModifyOptions.options().returnNew(true), Appointment.class);
         if (updated == null) {
             throw ApiException.conflict("This appointment was just changed by someone else. Please refresh and try again.");
@@ -161,16 +169,20 @@ public class AppointmentService {
             slotService.releaseSeats(updated.getSlotId(), updated.getParticipants().size());
         }
 
+        String statusMessage = "Appointment #" + id + " status changed to " + target + ".";
+        if (target == AppointmentStatus.CANCELLED && !cancellationReason.isEmpty()) {
+            statusMessage += " Reason: " + cancellationReason;
+        }
         if (actor.getRole() == Role.STUDENT) {
             notifications.send(updated.getLecturerId(),
-                    updated.getOrganizerName() + " cancelled appointment #" + id + ".");
+                    updated.getOrganizerName() + " cancelled appointment #" + id + ". Reason: " + cancellationReason);
             for (Long participant : updated.getParticipants()) {
                 if (!participant.equals(actor.getId())) {
                     notifications.send(participant, "Appointment #" + id + " was cancelled by the organizer.");
                 }
             }
         } else {
-            notifications.sendToAll(updated.getParticipants(), "Appointment #" + id + " status changed to " + target + ".");
+            notifications.sendToAll(updated.getParticipants(), statusMessage);
             if (actor.getRole() == Role.ADMIN) {
                 notifications.send(updated.getLecturerId(), "Appointment #" + id + " status was changed to " + target + " by an administrator.");
             }

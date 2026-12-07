@@ -64,9 +64,17 @@ public class AuthService {
         if (userRepo.existsByEmail(email)) {
             throw ApiException.conflict("An account with this email already exists.");
         }
-        String studentNumber = req.studentNumber().trim();
-        if (userRepo.existsByStudentNumber(studentNumber)) {
-            throw ApiException.conflict("This student number is already registered.");
+        Role role = Role.valueOf(req.role());
+        String studentNumber = req.studentNumber() == null ? null : req.studentNumber().trim();
+        if (role == Role.STUDENT) {
+            if (studentNumber == null || studentNumber.isBlank() || req.studyYear() == null) {
+                throw ApiException.badRequest("Student number and study year are required for student registration.");
+            }
+            if (userRepo.existsByStudentNumber(studentNumber)) {
+                throw ApiException.conflict("This student number is already registered.");
+            }
+        } else if (req.title() == null || req.title().isBlank()) {
+            throw ApiException.badRequest("Academic title is required for lecturer registration.");
         }
 
         AppUser user = new AppUser();
@@ -74,17 +82,19 @@ public class AuthService {
         user.setName(req.name().trim());
         user.setEmail(email);
         user.setPasswordHash(encoder.encode(req.password()));
-        user.setRole(Role.STUDENT);                 // self-register karanna puluwan STUDENT witharai
+        user.setRole(role);
         user.setDepartment(req.department().trim());
-        user.setStudentNumber(studentNumber);
+        user.setStudentNumber(role == Role.STUDENT ? studentNumber : null);
         user.setStudyYear(req.studyYear());
         user.setPhone(req.phone() == null ? null : req.phone().trim());
+        user.setTitle(req.title() == null ? null : req.title().trim());
+        user.setBio(req.bio() == null ? null : req.bio().trim());
         user.setActive(true);
         user.setEmailVerified(false);
         userRepo.insert(user);
 
         sendVerificationEmail(user);
-        audit.record(user, "STUDENT_REGISTERED", "email=" + email);
+        audit.record(user, role.name() + "_REGISTERED", "email=" + email);
         return new MessageResponse("Registration successful. Please check your email to verify your account.");
     }
 
