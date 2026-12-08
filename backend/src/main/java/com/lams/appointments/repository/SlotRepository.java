@@ -10,4 +10,6 @@ public interface SlotRepository extends MongoRepository<AvailabilitySlot, Long> 
     List<AvailabilitySlot> findByLecturerId(Long lecturerId);
     List<AvailabilitySlot> findByLecturerIdAndActiveTrueAndDateGreaterThanEqual(Long lecturerId, String date);
     List<AvailabilitySlot> findByActiveTrueAndDateGreaterThanEqual(String date);
+    List<AvailabilitySlot> findByLecturerIdAndDateGreaterThanEqualAndDateLessThan(
+            Long lecturerId, String startDate, String endDate);
 }

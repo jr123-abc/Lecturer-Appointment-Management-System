@@ -34,18 +34,22 @@ public class SlotService {
     private final MongoTemplate mongo;
     private final TimeHelper time;
     private final SequenceService sequences;
+    private final RecurringAvailabilityService recurring;
 
-    public SlotService(SlotRepository slotRepo, MongoTemplate mongo, TimeHelper time, SequenceService sequences) {
+    public SlotService(SlotRepository slotRepo, MongoTemplate mongo, TimeHelper time, SequenceService sequences,
+                       RecurringAvailabilityService recurring) {
         this.slotRepo = slotRepo;
         this.mongo = mongo;
         this.time = time;
         this.sequences = sequences;
+        this.recurring = recurring;
     }
 
     public AvailabilitySlot create(AppUser lecturer, SlotRequest request) {
         requireLecturer(lecturer);
         AvailabilitySlot slot = fromRequest(lecturer.getId(), request);
         validateSlot(slot, null, slotRepo.findByLecturerId(lecturer.getId()));
+        recurring.assertNoRecurringConflict(lecturer.getId(), slot.getDate(), slot.getStart(), slot.getEnd());
         slot.setId(sequences.next("slots"));
         return slotRepo.insert(slot);
     }
@@ -79,6 +83,8 @@ public class SlotService {
                 AvailabilitySlot slot = fromRequest(lecturer.getId(), slotRequest);
                 validateSlot(slot, null, existing);
                 validateSlot(slot, null, created);
+                recurring.assertNoRecurringConflict(
+                        lecturer.getId(), slot.getDate(), slot.getStart(), slot.getEnd());
                 created.add(slot);
             }
         }
@@ -94,6 +100,9 @@ public class SlotService {
         AvailabilitySlot slot = slotRepo.findById(id)
                 .filter(existing -> existing.getLecturerId().equals(lecturer.getId()))
                 .orElseThrow(() -> ApiException.notFound("Availability slot not found."));
+        if (slot.isRecurring()) {
+            throw ApiException.conflict("Recurring slots must be changed through the weekly schedule or date overrides.");
+        }
         if (slot.getBooked() > 0) {
             throw ApiException.conflict("A slot with existing bookings cannot be edited.");
         }
@@ -101,6 +110,8 @@ public class SlotService {
         updated.setId(id);
         updated.setBooked(slot.getBooked());
         validateSlot(updated, id, slotRepo.findByLecturerId(lecturer.getId()));
+        recurring.assertNoRecurringConflict(
+                lecturer.getId(), updated.getDate(), updated.getStart(), updated.getEnd());
         return slotRepo.save(updated);
     }
 

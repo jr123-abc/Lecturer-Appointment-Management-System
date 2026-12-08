@@ -8,7 +8,8 @@ import {
 } from 'lucide-react'
 import {
   getData, login, bookAppointment, updateAppointment,
-  createWeeklyAvailability, updateSlot, markNotificationRead, updateProfile,
+  markNotificationRead, updateProfile,
+  getRecurringSchedule, saveWeeklyAvailability, saveDateOverride, removeDateOverride,
   registerAccount, forgotPassword, verifyEmail, resetPassword
 } from './api'
 
@@ -287,23 +288,10 @@ function App() {
               <Availability
                 data={data}
                 session={session}
-                onCreate={async availability => {
-                  await createWeeklyAvailability({
-                    ...availability,
-                    lecturerId: session.id,
-                    capacity: Number(availability.capacity),
-                    slotMinutes: Number(availability.slotMinutes)
-                  })
-                  await refresh()
-                }}
-                onEdit={async (id, slot) => {
-                  await updateSlot(id, {
-                    ...slot,
-                    lecturerId: session.id,
-                    capacity: Number(slot.capacity)
-                  })
-                  await refresh()
-                }}
+                onSaveWeekly={weekly => saveWeeklyAvailability(session.id, weekly)}
+                onSaveException={(date, override) => saveDateOverride(session.id, date, override)}
+                onRemoveException={date => removeDateOverride(session.id, date)}
+                onRefresh={refresh}
               />
             }
           />
@@ -635,7 +623,7 @@ function Login({ onLogin, onRegister, onForgotPassword, onVerifyEmail, onResetPa
                 <label>
                   Study year
                   <select value={registration.studyYear} onChange={e => setRegistration({ ...registration, studyYear: e.target.value })}>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map(year => <option key={year} value={year}>{year}</option>)}
+                    {[1, 2, 3, 4].map(year => <option key={year} value={year}>{year}</option>)}
                   </select>
                 </label>
               </>
@@ -1369,14 +1357,6 @@ function localDateString(date) {
   return `${year}-${month}-${day}`
 }
 
-function nextMondayDate() {
-  const date = new Date()
-  date.setHours(12, 0, 0, 0)
-  const daysUntilMonday = (8 - date.getDay()) % 7
-  date.setDate(date.getDate() + daysUntilMonday)
-  return localDateString(date)
-}
-
 const weekdays = [
   ['MONDAY', 'Mon'],
   ['TUESDAY', 'Tue'],
@@ -1387,93 +1367,146 @@ const weekdays = [
   ['SUNDAY', 'Sun']
 ]
 
-function Availability({ data, session, onCreate, onEdit }) {
-  const [form, setForm] = useState({
-    weekStart: nextMondayDate(),
-    days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
-    start: '09:00',
-    end: '12:00',
-    slotMinutes: 20,
-    mode: 'Physical',
-    location: 'Room B204',
-    capacity: 1
+const defaultWeeklySchedule = {
+  weeklyRanges: [],
+  slotMinutes: 20,
+  mode: 'Physical',
+  location: 'Room B204',
+  capacity: 1
+}
+
+function Availability({ data, session, onSaveWeekly, onSaveException, onRemoveException, onRefresh }) {
+  const [weekly, setWeekly] = useState(defaultWeeklySchedule)
+  const [exceptions, setExceptions] = useState([])
+  const [exceptionForm, setExceptionForm] = useState({
+    date: localDateString(new Date()),
+    type: 'UNAVAILABLE',
+    ranges: []
   })
-  const [editingSlot, setEditingSlot] = useState(null)
-  const [editForm, setEditForm] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const [savingEdit, setSavingEdit] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [savingWeekly, setSavingWeekly] = useState(false)
+  const [savingException, setSavingException] = useState(false)
+  const [removingDate, setRemovingDate] = useState('')
+  const [scheduleError, setScheduleError] = useState('')
+  const [exceptionError, setExceptionError] = useState('')
+  const [scheduleMessage, setScheduleMessage] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getRecurringSchedule(session.id)
+      .then(result => {
+        if (!active) return
+        setWeekly({ ...defaultWeeklySchedule, ...(result.weekly || {}) })
+        setExceptions(result.exceptions || [])
+      })
+      .catch(error => {
+        if (active) setScheduleError(error.message || 'Could not load your schedule.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [session.id])
 
   const mine = data.slots
-    .filter(s => s.lecturerId === session.id)
+    .filter(slot => slot.lecturerId === session.id && slot.active && slot.date >= localDateString(new Date()))
     .slice()
     .sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`))
-
-  const change = e => {
-    setForm({ ...form, [e.target.name]: e.target.value })
+  const setWeeklySetting = event => {
+    setWeekly(current => ({ ...current, [event.target.name]: event.target.value }))
   }
-
-  const toggleDay = day => {
-    setForm(current => ({
+  const rangesOn = day => weekly.weeklyRanges.filter(range => range.day === day)
+  const updateWeeklyRange = (day, index, field, value) => {
+    const range = rangesOn(day)[index]
+    setWeekly(current => ({
       ...current,
-      days: current.days.includes(day)
-        ? current.days.filter(selectedDay => selectedDay !== day)
-        : [...current.days, day]
+      weeklyRanges: current.weeklyRanges.map(item => item === range ? { ...item, [field]: value } : item)
     }))
   }
-
-  const submit = async e => {
-    e.preventDefault()
-    if (!form.days.length) {
-      alert('Choose at least one day for your weekly availability.')
-      return
-    }
-    if (form.end <= form.start) {
-      alert('End time must be later than start time.')
-      return
-    }
-
+  const addWeeklyRange = day => setWeekly(current => ({
+    ...current,
+    weeklyRanges: [...current.weeklyRanges, { day, start: '09:00', end: '10:00' }]
+  }))
+  const removeWeeklyRange = (day, index) => {
+    const range = rangesOn(day)[index]
+    setWeekly(current => ({
+      ...current,
+      weeklyRanges: current.weeklyRanges.filter(item => item !== range)
+    }))
+  }
+  const saveWeekly = async event => {
+    event.preventDefault()
+    setSavingWeekly(true)
+    setScheduleError('')
+    setScheduleMessage('')
     try {
-      setSaving(true)
-      await onCreate({
-        ...form,
-        capacity: Number(form.capacity)
+      const result = await onSaveWeekly({
+        ...weekly,
+        slotMinutes: Number(weekly.slotMinutes),
+        capacity: Number(weekly.capacity)
       })
-      alert('Weekly availability published successfully.')
+      setWeekly({ ...defaultWeeklySchedule, ...(result.weekly || weekly) })
+      setExceptions(result.exceptions || exceptions)
+      await onRefresh()
+      setScheduleMessage('Weekly schedule saved. Availability will repeat over the next 90 days.')
     } catch (error) {
-      alert(error.message || 'Could not publish weekly availability.')
+      setScheduleError(error.message || 'Could not save your weekly schedule.')
     } finally {
-      setSaving(false)
+      setSavingWeekly(false)
     }
   }
 
-  const startEditing = slot => {
-    setEditingSlot(slot)
-    setEditForm({
-      date: slot.date,
-      start: slot.start,
-      end: slot.end,
-      mode: slot.mode,
-      location: slot.location,
-      capacity: slot.capacity
-    })
-  }
-
-  const submitEdit = async e => {
-    e.preventDefault()
-    if (editForm.end <= editForm.start) {
-      alert('End time must be later than start time.')
-      return
-    }
+  const updateExceptionRange = (index, field, value) => setExceptionForm(current => ({
+    ...current,
+    ranges: current.ranges.map((range, rangeIndex) =>
+      rangeIndex === index ? { ...range, [field]: value } : range
+    )
+  }))
+  const addExceptionRange = () => setExceptionForm(current => ({
+    ...current,
+    ranges: [...current.ranges, { start: '09:00', end: '10:00' }]
+  }))
+  const removeExceptionRange = index => setExceptionForm(current => ({
+    ...current,
+    ranges: current.ranges.filter((_, rangeIndex) => rangeIndex !== index)
+  }))
+  const saveException = async event => {
+    event.preventDefault()
+    setSavingException(true)
+    setExceptionError('')
     try {
-      setSavingEdit(true)
-      await onEdit(editingSlot.id, editForm)
-      setEditingSlot(null)
-      setEditForm(null)
-      alert('Availability updated successfully.')
+      const ranges = exceptionForm.type === 'UNAVAILABLE' ? [] : exceptionForm.ranges
+      if (ranges.some(range => range.end <= range.start)) {
+        throw new Error('Each end time must be later than its start time.')
+      }
+      const result = await onSaveException(exceptionForm.date, {
+        type: exceptionForm.type,
+        ranges
+      })
+      setExceptions(result.exceptions || [])
+      await onRefresh()
+      setExceptionForm(current => ({
+        ...current,
+        type: 'UNAVAILABLE',
+        ranges: []
+      }))
     } catch (error) {
-      alert(error.message || 'Could not update availability.')
+      setExceptionError(error.message || 'Could not save this date change.')
     } finally {
-      setSavingEdit(false)
+      setSavingException(false)
+    }
+  }
+  const removeException = async date => {
+    setRemovingDate(date)
+    setExceptionError('')
+    try {
+      const result = await onRemoveException(date)
+      setExceptions(result.exceptions || [])
+      await onRefresh()
+    } catch (error) {
+      setExceptionError(error.message || 'Could not remove this date change.')
+    } finally {
+      setRemovingDate('')
     }
   }
 
@@ -1481,230 +1514,413 @@ function Availability({ data, session, onCreate, onEdit }) {
     <>
       <PageIntro
         eyebrow="SCHEDULE"
-        title="Weekly availability"
-        description="Publish a full week of appointment times at once, then edit individual unbooked slots when needed."
+        title="Lecturer availability"
+        description="Set a weekly schedule once, then make one-time changes without affecting future weeks."
       />
 
-      <div className="content-grid">
-        <section className="panel">
-          <h3>Publish weekly time slots</h3>
-          <p className="muted weekly-help">
-            Pick a 7-day window and the weekdays you are available. The time range is split into equal appointment slots.
-          </p>
+      {scheduleError && <div className="alert error">{scheduleError}</div>}
+      {scheduleMessage && <div className="alert availability-success">{scheduleMessage}</div>}
+      {loading ? (
+        <div className="loading">Loading your availability schedule...</div>
+      ) : (
+        <>
+          <section className="panel availability-panel">
+            <div className="availability-section-heading">
+              <div>
+                <span className="availability-kicker">REPEATS EVERY WEEK</span>
+                <h3>Weekly schedule</h3>
+                <p className="muted">Add as many time ranges as you need for each day. These settings apply to future recurring slots.</p>
+              </div>
+              <span className="tag">Recurring template</span>
+            </div>
 
-          <form className="form-grid" onSubmit={submit}>
-            <label>
-              Week starting
-              <input
-                type="date"
-                name="weekStart"
-                value={form.weekStart}
-                onChange={change}
-                min={localDateString(new Date())}
-                required
-              />
-            </label>
-
-            <fieldset className="weekday-field wide">
-              <legend>Days available</legend>
-              <div className="weekday-options">
+            <form onSubmit={saveWeekly}>
+              <div className="weekly-calendar">
                 {weekdays.map(([day, label]) => (
-                  <label key={day} className="weekday-option">
-                    <input
-                      type="checkbox"
-                      checked={form.days.includes(day)}
-                      onChange={() => toggleDay(day)}
-                    />
-                    {label}
-                  </label>
+                  <article className="weekly-day-card" key={day}>
+                    <div className="weekly-day-heading">
+                      <div>
+                        <b>{label}</b>
+                        <small>{day.charAt(0) + day.slice(1).toLowerCase()}</small>
+                      </div>
+                      <span className="availability-count">{rangesOn(day).length} ranges</span>
+                    </div>
+                    <div className="weekly-range-list">
+                      {rangesOn(day).map((range, index) => (
+                        <div className="weekly-range" key={`${day}-${index}`}>
+                          <label>
+                            <span>From</span>
+                            <input type="time" value={range.start} onChange={event => updateWeeklyRange(day, index, 'start', event.target.value)} required />
+                          </label>
+                          <label>
+                            <span>Until</span>
+                            <input type="time" value={range.end} onChange={event => updateWeeklyRange(day, index, 'end', event.target.value)} required />
+                          </label>
+                          <button type="button" className="remove-range" aria-label={`Remove ${label} time range`} onClick={() => removeWeeklyRange(day, index)}>
+                            <X size={15} />
+                          </button>
+                        </div>
+                      ))}
+                      {!rangesOn(day).length && <p className="no-range">No availability</p>}
+                    </div>
+                    <button type="button" className="add-range" onClick={() => addWeeklyRange(day)}>
+                      <Plus size={14} /> Add time range
+                    </button>
+                  </article>
                 ))}
               </div>
-            </fieldset>
 
-            <label>
-              Available from
-              <input
-                type="time"
-                name="start"
-                value={form.start}
-                onChange={change}
-                required
-              />
-            </label>
+              <div className="weekly-settings">
+                <label>
+                  Appointment length
+                  <select name="slotMinutes" value={weekly.slotMinutes} onChange={setWeeklySetting}>
+                    {[10, 15, 20, 30, 45, 60].map(minutes => <option value={minutes} key={minutes}>{minutes} minutes</option>)}
+                  </select>
+                </label>
+                <label>
+                  Meeting mode
+                  <select name="mode" value={weekly.mode} onChange={setWeeklySetting}>
+                    <option>Physical</option>
+                    <option>Online</option>
+                  </select>
+                </label>
+                <label>
+                  Location / meeting instructions
+                  <input name="location" value={weekly.location} onChange={setWeeklySetting} maxLength="250" required />
+                </label>
+                <label>
+                  Booking capacity
+                  <input type="number" min="1" max="20" name="capacity" value={weekly.capacity} onChange={setWeeklySetting} required />
+                </label>
+              </div>
+              <div className="availability-actions">
+                <span className="muted">Student booking slots are generated for the next 90 days.</span>
+                <button className="primary" disabled={savingWeekly}>
+                  {savingWeekly ? 'Saving schedule...' : 'Save weekly schedule'}
+                </button>
+              </div>
+            </form>
+          </section>
 
-            <label>
-              Available until
-              <input
-                type="time"
-                name="end"
-                value={form.end}
-                onChange={change}
-                required
-              />
-            </label>
-
-            <label>
-              Appointment length
-              <select name="slotMinutes" value={form.slotMinutes} onChange={change}>
-                {[10, 15, 20, 30, 45, 60].map(minutes => (
-                  <option value={minutes} key={minutes}>{minutes} minutes</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Meeting mode
-              <select name="mode" value={form.mode} onChange={change}>
-                <option>Physical</option>
-                <option>Online</option>
-              </select>
-            </label>
-
-            <label className="wide">
-              Location / meeting instructions
-              <input
-                name="location"
-                value={form.location}
-                onChange={change}
-                required
-              />
-            </label>
-
-            <label>
-              Capacity
-              <input
-                type="number"
-                min="1"
-                max="20"
-                name="capacity"
-                value={form.capacity}
-                onChange={change}
-                required
-              />
-            </label>
-
-            <button className="primary wide" disabled={saving || !form.days.length}>
-              {saving ? 'Publishing...' : 'Publish this week'}
-            </button>
-          </form>
-        </section>
-
-        <section className="panel">
-          <h3>Your appointment slots</h3>
-
-          {mine.length ? (
-            mine.map(slot => (
-              <div className="slot-item-wrap" key={slot.id}>
-                <div className="slot-item">
-                  <div className="slot-date">
-                    {new Date(`${slot.date}T00:00:00`).toLocaleDateString(
-                      'en',
-                      { month: 'short', day: 'numeric' }
-                    )}
+          <div className="content-grid availability-lower-grid">
+            <section className="panel availability-panel">
+              <div className="availability-section-heading">
+                <div>
+                  <span className="availability-kicker">ONE-TIME CHANGE</span>
+                  <h3>Date-specific changes</h3>
+                  <p className="muted">Change one date only. Your weekly template stays the same.</p>
+                </div>
+                <span className="tag">This date only</span>
+              </div>
+              <form className="date-exception-form" onSubmit={saveException}>
+                <label>
+                  Date
+                  <input type="date" min={localDateString(new Date())} value={exceptionForm.date} onChange={event => setExceptionForm(current => ({ ...current, date: event.target.value }))} required />
+                </label>
+                <label>
+                  Change type
+                  <select value={exceptionForm.type} onChange={event => setExceptionForm(current => ({
+                    ...current,
+                    type: event.target.value,
+                    ranges: event.target.value === 'UNAVAILABLE'
+                      ? []
+                      : current.ranges.length ? current.ranges : [{ start: '09:00', end: '10:00' }]
+                  }))}>
+                    <option value="UNAVAILABLE">Mark unavailable</option>
+                    <option value="REPLACE">Replace this date's times</option>
+                    <option value="ADD">Add extra availability</option>
+                  </select>
+                </label>
+                {exceptionForm.type !== 'UNAVAILABLE' && (
+                  <div className="exception-range-list">
+                    {exceptionForm.ranges.map((range, index) => (
+                      <div className="weekly-range" key={`exception-${index}`}>
+                        <label>
+                          <span>From</span>
+                          <input type="time" value={range.start} onChange={event => updateExceptionRange(index, 'start', event.target.value)} required />
+                        </label>
+                        <label>
+                          <span>Until</span>
+                          <input type="time" value={range.end} onChange={event => updateExceptionRange(index, 'end', event.target.value)} required />
+                        </label>
+                        <button type="button" className="remove-range" aria-label="Remove one-time range" onClick={() => removeExceptionRange(index)}>
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
+                    <button type="button" className="add-range" onClick={addExceptionRange}>
+                      <Plus size={14} /> Add time range
+                    </button>
                   </div>
-                  <div className="slot-summary">
-                    <b>{slot.start} – {slot.end}</b>
-                    <small>{slot.mode} · {slot.location}</small>
-                  </div>
-                  <span className="tag">{slot.booked}/{slot.capacity} booked</span>
-                  <button
-                    type="button"
-                    className="secondary small-button"
-                    onClick={() => startEditing(slot)}
-                    disabled={slot.booked > 0}
-                    title={slot.booked > 0 ? 'Slots with bookings cannot be edited.' : 'Edit this slot'}
-                  >
-                    Edit
+                )}
+                {exceptionError && <div className="alert error wide">{exceptionError}</div>}
+                <div className="exception-form-footer">
+                  <p className="muted">
+                    {exceptionForm.type === 'UNAVAILABLE'
+                      ? 'All generated slots for this date will be unavailable.'
+                      : exceptionForm.type === 'REPLACE'
+                        ? 'Only the time ranges above will be available on this date.'
+                        : 'These ranges are added to your regular weekly times for this date.'}
+                  </p>
+                  <button className="primary" disabled={savingException || !weekly.weeklyRanges.length}>
+                    {savingException ? 'Saving date change...' : 'Save date change'}
                   </button>
                 </div>
-                {editingSlot?.id === slot.id && editForm && (
-                  <form className="slot-edit-form" onSubmit={submitEdit}>
-                    <label>
-                      Date
-                      <input type="date" min={localDateString(new Date())} value={editForm.date} onChange={e => setEditForm({ ...editForm, date: e.target.value })} required />
-                    </label>
-                    <label>
-                      Start
-                      <input type="time" value={editForm.start} onChange={e => setEditForm({ ...editForm, start: e.target.value })} required />
-                    </label>
-                    <label>
-                      End
-                      <input type="time" value={editForm.end} onChange={e => setEditForm({ ...editForm, end: e.target.value })} required />
-                    </label>
-                    <label>
-                      Meeting mode
-                      <select value={editForm.mode} onChange={e => setEditForm({ ...editForm, mode: e.target.value })}>
-                        <option>Physical</option>
-                        <option>Online</option>
-                      </select>
-                    </label>
-                    <label className="wide">
-                      Location / meeting instructions
-                      <input value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })} maxLength="250" required />
-                    </label>
-                    <label>
-                      Capacity
-                      <input type="number" min="1" max="20" value={editForm.capacity} onChange={e => setEditForm({ ...editForm, capacity: e.target.value })} required />
-                    </label>
-                    <div className="slot-edit-actions wide">
-                      <button type="button" className="secondary" onClick={() => { setEditingSlot(null); setEditForm(null) }}>Cancel</button>
-                      <button className="primary" disabled={savingEdit}>{savingEdit ? 'Saving...' : 'Save slot'}</button>
-                    </div>
-                  </form>
-                )}
+              </form>
+              {!weekly.weeklyRanges.length && <p className="muted">Save a weekly schedule before adding date changes.</p>}
+            </section>
+
+            <section className="panel availability-panel">
+              <div className="availability-section-heading">
+                <div>
+                  <span className="availability-kicker">UPCOMING</span>
+                  <h3>Schedule exceptions</h3>
+                  <p className="muted">Upcoming one-time changes to your recurring schedule.</p>
+                </div>
               </div>
-            ))
-          ) : (
-            <div className="empty">You have not created any slots yet.</div>
-          )}
-        </section>
-      </div>
+              {exceptions.length ? (
+                <div className="exception-list">
+                  {exceptions.map(exception => (
+                    <div className="exception-card" key={exception.date}>
+                      <div className="exception-date">
+                        <b>{new Date(`${exception.date}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</b>
+                        <small>{new Date(`${exception.date}T12:00:00`).toLocaleDateString('en', { weekday: 'long', year: 'numeric' })}</small>
+                      </div>
+                      <div className="exception-detail">
+                        <b>{exception.type === 'UNAVAILABLE' ? 'Unavailable' : exception.type === 'REPLACE' ? 'Replaced weekly times' : 'Extra availability'}</b>
+                        {exception.ranges?.length
+                          ? <small>{exception.ranges.map(range => `${range.start}–${range.end}`).join(', ')}</small>
+                          : <small>No appointment times</small>}
+                      </div>
+                      <button type="button" className="text-btn" disabled={removingDate === exception.date} onClick={() => removeException(exception.date)}>
+                        {removingDate === exception.date ? 'Removing...' : 'Remove'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty">No upcoming date changes.</div>
+              )}
+            </section>
+          </div>
+
+          <section className="panel availability-panel upcoming-slots-panel">
+            <div className="availability-section-heading">
+              <div>
+                <span className="availability-kicker">BOOKING WINDOW</span>
+                <h3>Upcoming appointment slots</h3>
+                <p className="muted">Slots shown to students, including weekly repeats and one-time availability.</p>
+              </div>
+            </div>
+            {mine.length ? (
+              <div className="upcoming-slot-grid">
+                {mine.slice(0, 21).map(slot => (
+                  <div className="upcoming-slot-card" key={slot.id}>
+                    <div className="slot-date">
+                      {new Date(`${slot.date}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
+                    </div>
+                    <div className="slot-summary">
+                      <b>{slot.start} – {slot.end}</b>
+                      <small>{slot.mode} · {slot.location}</small>
+                    </div>
+                    <span className="tag">{slot.dateOverride || !slot.recurring ? 'One-time' : 'Recurring'}</span>
+                    <small className="slot-capacity">{slot.booked}/{slot.capacity} booked</small>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="empty">Save availability to generate bookable appointment slots.</div>
+            )}
+            {mine.length > 21 && <p className="muted small-note">Showing the next 21 of {mine.length} upcoming slots.</p>}
+          </section>
+        </>
+      )}
     </>
   )
 }
 
+function notificationTitle(message) {
+  if (/new appointment request/i.test(message)) return 'New appointment request'
+  if (/request .*submitted/i.test(message)) return 'Appointment request submitted'
+  if (/status (?:was )?changed/i.test(message)) return 'Appointment status update'
+  if (/cancelled/i.test(message)) return 'Appointment cancellation'
+  if (/group appointment|joined you|added you|removed you/i.test(message)) return 'Group appointment update'
+  return 'Appointment update'
+}
+
+function notificationAppointment(notification, data) {
+  const appointmentId = notification.message.match(/appointment(?: request)?\s+#(\d+)/i)?.[1]
+  if (!appointmentId) return null
+  return data.appointments.find(appointment => Number(appointment.id) === Number(appointmentId)) || null
+}
+
 function Notifications({ data, session, onRead }) {
+  const [selected, setSelected] = useState(null)
+  const [markingRead, setMarkingRead] = useState(false)
+  const [readError, setReadError] = useState('')
   const items = data.notifications
     .filter(n => n.userId === session.id)
     .slice()
     .reverse()
+
+  const openNotification = notification => {
+    setSelected(notification)
+    setReadError('')
+    if (notification.read) return
+    setMarkingRead(true)
+    onRead(notification.id)
+      .then(() => setSelected(current =>
+        current?.id === notification.id ? { ...current, read: true } : current
+      ))
+      .catch(error => setReadError(error.message || 'Could not mark this notification as read.'))
+      .finally(() => setMarkingRead(false))
+  }
+  const closeDetails = () => {
+    setSelected(null)
+    setReadError('')
+  }
+  const linkedAppointment = selected ? notificationAppointment(selected, data) : null
+  const linkedSlot = linkedAppointment
+    ? data.slots.find(slot => Number(slot.id) === Number(linkedAppointment.slotId))
+    : null
+  const linkedLecturer = linkedAppointment
+    ? data.lecturers.find(lecturer => Number(lecturer.id) === Number(linkedAppointment.lecturerId))
+    : null
+  const createdAt = selected?.createdAt
+    ? new Date(selected.createdAt.replace(' ', 'T'))
+    : null
+  const formattedCreatedAt = createdAt && !Number.isNaN(createdAt.getTime())
+    ? createdAt.toLocaleString()
+    : selected?.createdAt || 'Date not recorded'
 
   return (
     <>
       <PageIntro
         eyebrow="UPDATES"
         title="Notifications"
-        description="Stay informed about appointment activity."
+        description="Open any notification to view its full message and related appointment details."
       />
 
       <section className="panel">
         {items.length ? (
           items.map(n => (
-            <div
-              className={`notification ${n.read ? '' : 'unread'}`}
+            <button
+              type="button"
+              className={`notification notification-button ${n.read ? '' : 'unread'}`}
               key={n.id}
+              onClick={() => openNotification(n)}
+              aria-haspopup="dialog"
+              aria-label={`Open notification: ${n.message}`}
             >
-              <div className="notification-dot" />
-
-              <div>
-                <p>{n.message}</p>
-                <small>{n.read ? 'Read' : 'Unread'}</small>
+              <div className="notification-dot" aria-hidden="true" />
+              <div className="notification-item-content">
+                <p>{notificationTitle(n.message)}</p>
+                <span>{n.message}</span>
+                <small>{n.read ? 'Read' : 'Unread'}{n.createdAt ? ` · ${n.createdAt}` : ''}</small>
               </div>
-
-              {!n.read && (
-                <button
-                  className="text-btn"
-                  onClick={() => onRead(n.id)}
-                >
-                  Mark as read
-                </button>
-              )}
-            </div>
+              <ChevronDown className="notification-open-icon" size={17} aria-hidden="true" />
+            </button>
           ))
         ) : (
           <div className="empty">You have no notifications.</div>
         )}
       </section>
+
+      {selected && (
+        <div className="modal-backdrop notification-backdrop" onClick={closeDetails}>
+          <section
+            className="modal notification-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notification-details-title"
+            onClick={event => event.stopPropagation()}
+          >
+            <button className="close notification-close" type="button" onClick={closeDetails} aria-label="Close notification details">
+              <X size={19} />
+            </button>
+            <div className="notification-modal-heading">
+              <span className="notification-modal-icon"><Bell size={20} /></span>
+              <div>
+                <span className="eyebrow">NOTIFICATION DETAILS</span>
+                <h2 id="notification-details-title">{notificationTitle(selected.message)}</h2>
+              </div>
+            </div>
+            <div className="notification-metadata">
+              <div>
+                <small>Received</small>
+                <b>{formattedCreatedAt}</b>
+              </div>
+              <div>
+                <small>Status</small>
+                <b className={selected.read ? 'notification-read' : 'notification-unread'}>
+                  {markingRead ? 'Marking as read…' : selected.read ? 'Read' : 'Unread'}
+                </b>
+              </div>
+            </div>
+            {readError && <div className="alert error notification-error">{readError}</div>}
+            <section className="notification-full-message">
+              <h3>Message</h3>
+              <p>{selected.message}</p>
+            </section>
+            {linkedAppointment && (
+              <section className="notification-appointment-details">
+                <div className="notification-appointment-heading">
+                  <h3>Related appointment</h3>
+                  <span className={`status ${linkedAppointment.status.toLowerCase()}`}>
+                    {linkedAppointment.status}
+                  </span>
+                </div>
+                <div className="notification-detail-grid">
+                  <div><small>Appointment</small><b>#{linkedAppointment.id}</b></div>
+                  <div><small>Type</small><b>{linkedAppointment.type}</b></div>
+                  {linkedSlot && (
+                    <>
+                      <div><small>Date &amp; time</small><b>{linkedSlot.date} · {linkedSlot.start}–{linkedSlot.end}</b></div>
+                      <div><small>Meeting</small><b>{linkedSlot.mode} · {linkedSlot.location}</b></div>
+                    </>
+                  )}
+                  {linkedAppointment.organizerName && (
+                    <div><small>Organizer</small><b>{linkedAppointment.organizerName}</b></div>
+                  )}
+                  {linkedLecturer && (
+                    <div><small>Lecturer</small><b>{linkedLecturer.name}</b></div>
+                  )}
+                  {linkedAppointment.participants?.length > 1 && (
+                    <div><small>Participants</small><b>{linkedAppointment.participants.length}</b></div>
+                  )}
+                  {linkedAppointment.requestedAt && (
+                    <div><small>Requested</small><b>{linkedAppointment.requestedAt}</b></div>
+                  )}
+                  {linkedAppointment.decidedAt && (
+                    <div><small>Updated</small><b>{linkedAppointment.decidedAt}</b></div>
+                  )}
+                </div>
+                {linkedAppointment.reason && (
+                  <div className="notification-detail-note">
+                    <small>Purpose</small>
+                    <p>{linkedAppointment.reason}</p>
+                  </div>
+                )}
+                {linkedAppointment.lecturerNote && (
+                  <div className="notification-detail-note">
+                    <small>Lecturer note</small>
+                    <p>{linkedAppointment.lecturerNote}</p>
+                  </div>
+                )}
+                {linkedAppointment.cancellationReason && (
+                  <div className="notification-detail-note">
+                    <small>Cancellation reason</small>
+                    <p>{linkedAppointment.cancellationReason}</p>
+                  </div>
+                )}
+              </section>
+            )}
+            <div className="notification-modal-actions">
+              <button type="button" className="primary" onClick={closeDetails}>Close details</button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   )
 }

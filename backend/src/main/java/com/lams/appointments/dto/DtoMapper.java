@@ -31,7 +31,7 @@ public class DtoMapper {
 
     public SlotResponse toSlot(AvailabilitySlot s) {
         return new SlotResponse(s.getId(), s.getLecturerId(), s.getDate(), s.getStart(), s.getEnd(), s.getMode(),
-                s.getLocation(), s.getCapacity(), s.getBooked(), s.isActive());
+                s.getLocation(), s.getCapacity(), s.getBooked(), s.isActive(), s.isRecurring(), s.isDateOverride());
     }
 
     public AppointmentResponse toAppointment(Appointment a) {

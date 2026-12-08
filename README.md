@@ -9,8 +9,10 @@ The system provides separate functionalities for students, lecturers, and admini
 ## 2. User Roles
 
 - **Student:** Register, view lecturer profiles, book appointments, cancel appointments, and view appointment history.
-- **Lecturer:** Manage profiles, set availability, approve or reject appointment requests, and manage appointments.
+- **Lecturer:** Manage profiles, configure recurring weekly availability and date-specific exceptions, approve or reject appointment requests, and manage appointments.
 - **Administrator:** Manage student and lecturer accounts, departments, faculties, and system activities.
+
+Lecturers can define multiple available time ranges for each day of the week. The system generates bookable appointment slots for a rolling 90-day window. One-time date changes can mark a date unavailable, replace its usual ranges, or add extra availability without changing the weekly schedule. Schedule changes that would affect booked slots are rejected.
 
 ## 3. Main Features
 

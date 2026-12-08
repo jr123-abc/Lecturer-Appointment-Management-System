@@ -19,6 +19,8 @@ public class AvailabilitySlot {
     private int capacity = 1;
     private int booked = 0;        
     private boolean active = true;
+    private boolean recurring;
+    private boolean dateOverride;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -40,4 +42,8 @@ public class AvailabilitySlot {
     public void setBooked(int booked) { this.booked = booked; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public boolean isRecurring() { return recurring; }
+    public void setRecurring(boolean recurring) { this.recurring = recurring; }
+    public boolean isDateOverride() { return dateOverride; }
+    public void setDateOverride(boolean dateOverride) { this.dateOverride = dateOverride; }
 }
