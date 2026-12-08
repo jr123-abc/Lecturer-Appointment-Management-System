@@ -16,10 +16,16 @@ http.interceptors.request.use(config => {
 const read = () => {
   const saved = localStorage.getItem('lams_demo_data')
   if (!saved) {
-    localStorage.setItem('lams_demo_data', JSON.stringify(initialData))
-    return structuredClone(initialData)
+    const data = structuredClone(initialData)
+    data.recurringAvailability ||= {}
+    data.availabilityOverrides ||= {}
+    localStorage.setItem('lams_demo_data', JSON.stringify(data))
+    return data
   }
-  return JSON.parse(saved)
+  const data = JSON.parse(saved)
+  data.recurringAvailability ||= {}
+  data.availabilityOverrides ||= {}
+  return data
 }
 const write = data => localStorage.setItem('lams_demo_data', JSON.stringify(data))
 
@@ -61,7 +67,13 @@ const verifyDemoPassword = async (password, storedHash) => {
 
 export async function getData() {
   if (useApi) return (await http.get('/dashboard/overview')).data
-  return read()
+  const data = read()
+  let changed = false
+  for (const lecturerId of Object.keys(data.recurringAvailability)) {
+    changed = reconcileDemoAvailability(data, Number(lecturerId)) || changed
+  }
+  if (changed) write(data)
+  return data
 }
 export async function login(email, password, role) {
   if (useApi) return (await http.post('/auth/login', { email, password })).data
@@ -74,6 +86,12 @@ export async function login(email, password, role) {
   return { user, token: 'demo-token' }
 }
 export async function registerAccount(account) {
+  if (account.role === 'STUDENT') {
+    const studyYear = Number(account.studyYear)
+    if (!Number.isInteger(studyYear) || studyYear < 1 || studyYear > 4) {
+      throw new Error('Study year must be 1, 2, 3, or 4.')
+    }
+  }
   if (useApi) return (await http.post('/auth/register', account)).data
   const data = read()
   const email = account.email.trim().toLowerCase()
@@ -136,7 +154,14 @@ export async function bookAppointment(slotId, studentId, type, reason) {
   const appointment = { id: Date.now(), slotId: slot.id, studentId, type, reason, status: 'PENDING', lecturerNote: '', requestedAt: new Date().toISOString(), participants: [studentId] }
   data.appointments.push(appointment)
   slot.booked += 1
-  data.notifications.push({ id: Date.now() + 1, userId: slot.lecturerId, message: 'A new appointment request was received.', read: false })
+  const studentName = data.users.find(user => Number(user.id) === Number(studentId))?.name || 'A student'
+  data.notifications.push({
+    id: Date.now() + 1,
+    userId: slot.lecturerId,
+    message: `New appointment request #${appointment.id} from ${studentName}.`,
+    read: false,
+    createdAt: new Date().toISOString()
+  })
   write(data)
   return appointment
 }
@@ -164,7 +189,7 @@ export async function updateAppointment(id, status, note = '', cancellationReaso
   const reasonText = status === 'CANCELLED' && cancellationReason.trim()
     ? ` Reason: ${cancellationReason.trim()}`
     : ''
-  data.notifications.push({ id: Date.now(), userId: recipient, message: `Appointment #${id} status changed to ${status}.${reasonText}`, read: false })
+  data.notifications.push({ id: Date.now(), userId: recipient, message: `Appointment #${id} status changed to ${status}.${reasonText}`, read: false, createdAt: new Date().toISOString() })
   write(data)
   return appointment
 }
@@ -219,6 +244,267 @@ export async function createWeeklyAvailability(availability) {
   write(data)
   return created
 }
+
+const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const validDateKey = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  dateKey(new Date(`${value}T12:00:00`)) === value
+const minutesOf = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5))
+const timeOf = value => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
+const overlaps = (a, b) => a.date === b.date && a.start < b.end && b.start < a.end
+const isFutureSlot = slot => new Date(`${slot.date}T${slot.start}:00`).getTime() > Date.now()
+const slotKey = slot => `${slot.date}|${slot.start}|${slot.end}`
+const sameSlotConfiguration = (a, b) =>
+  a.date === b.date &&
+  a.start === b.start &&
+  a.end === b.end &&
+  a.mode === b.mode &&
+  a.location === b.location &&
+  Number(a.capacity) === Number(b.capacity)
+const sameSlotState = (a, b) =>
+  sameSlotConfiguration(a, b) && Boolean(a.dateOverride) === Boolean(b.dateOverride)
+
+function validateDemoRanges(ranges) {
+  const sorted = ranges.slice().sort((a, b) => a.start.localeCompare(b.start))
+  for (let index = 0; index < sorted.length; index += 1) {
+    const range = sorted[index]
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(range.start) ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(range.end) ||
+        range.end <= range.start) {
+      throw new Error('Each time range must have a valid start and a later end time.')
+    }
+    if (index && range.start < sorted[index - 1].end) {
+      throw new Error('Time ranges for the same date cannot overlap.')
+    }
+  }
+}
+
+function demoRangesForDate(weekly, overrides, date) {
+  const day = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][date.getDay()]
+  const ranges = weekly.weeklyRanges.filter(range => range.day === day).map(({ start, end }) => ({ start, end }))
+  const override = overrides.find(item => item.date === dateKey(date))
+  if (!override) return ranges
+  if (override.type === 'UNAVAILABLE') return []
+  if (override.type === 'REPLACE') return override.ranges
+  const combined = [...ranges, ...override.ranges]
+  validateDemoRanges(combined)
+  return combined.sort((a, b) => a.start.localeCompare(b.start))
+}
+
+function isDemoDateOverrideSlot(weekly, overrides, date, start, end) {
+  const override = overrides.find(item => item.date === dateKey(date))
+  if (!override || override.type === 'UNAVAILABLE') return false
+  if (override.type === 'REPLACE') return true
+  const day = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][date.getDay()]
+  return !weekly.weeklyRanges.some(range =>
+    range.day === day && start >= range.start && end <= range.end
+  )
+}
+
+function reconcileDemoAvailability(data, lecturerId) {
+  const weekly = data.recurringAvailability[lecturerId]
+  if (!weekly) return false
+  if (!Number.isInteger(Number(weekly.slotMinutes)) || weekly.slotMinutes < 10 || weekly.slotMinutes > 240 ||
+      !Number.isInteger(Number(weekly.capacity)) || weekly.capacity < 1 || weekly.capacity > 20 ||
+      !weekly.location?.trim() || !['Physical', 'Online'].includes(weekly.mode) ||
+      !Array.isArray(weekly.weeklyRanges) ||
+      weekly.weeklyRanges.some(range => !['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].includes(range.day))) {
+    throw new Error('Check the appointment length, capacity, meeting mode, and location.')
+  }
+  for (const day of ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']) {
+    validateDemoRanges(weekly.weeklyRanges.filter(range => range.day === day))
+  }
+  const overrides = data.availabilityOverrides[lecturerId] || []
+  for (const override of overrides) {
+    if (!['UNAVAILABLE', 'REPLACE', 'ADD'].includes(override.type)) {
+      throw new Error('Choose a valid type for each date change.')
+    }
+    if (!validDateKey(override.date)) throw new Error('Date changes must use a valid calendar date.')
+    if (override.type === 'UNAVAILABLE' && override.ranges.length) {
+      throw new Error('An unavailable date cannot include time ranges.')
+    }
+    if (override.type !== 'UNAVAILABLE') validateDemoRanges(override.ranges)
+  }
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  const endDate = new Date(today)
+  endDate.setDate(endDate.getDate() + 90)
+  for (const override of overrides) {
+    if (override.date >= dateKey(today)) {
+      demoRangesForDate(weekly, overrides, new Date(`${override.date}T12:00:00`))
+    }
+  }
+  const planned = []
+
+  for (let date = new Date(today); date < endDate; date.setDate(date.getDate() + 1)) {
+    for (const range of demoRangesForDate(weekly, overrides, date)) {
+      const start = minutesOf(range.start)
+      const end = minutesOf(range.end)
+      for (let minute = start; minute + Number(weekly.slotMinutes) <= end; minute += Number(weekly.slotMinutes)) {
+        const slot = {
+          lecturerId,
+          date: dateKey(date),
+          start: timeOf(minute),
+          end: timeOf(minute + Number(weekly.slotMinutes)),
+          mode: weekly.mode,
+          location: weekly.location,
+          capacity: Number(weekly.capacity),
+          booked: 0,
+          active: true,
+          recurring: true,
+          dateOverride: isDemoDateOverrideSlot(
+            weekly, overrides, date, timeOf(minute), timeOf(minute + Number(weekly.slotMinutes)))
+        }
+        if (isFutureSlot(slot)) planned.push(slot)
+      }
+    }
+  }
+
+  const futureExisting = data.slots.filter(slot =>
+    slot.lecturerId === lecturerId && slot.recurring && isFutureSlot(slot)
+  )
+  const plannedByKey = new Map(planned.map(slot => [slotKey(slot), slot]))
+
+  for (const current of futureExisting) {
+    if (current.booked > 0) {
+      const replacement = plannedByKey.get(slotKey(current))
+      if (!replacement || !sameSlotConfiguration(current, replacement)) {
+        throw new Error('This change would affect a booked appointment. Cancel or move that appointment first.')
+      }
+    }
+  }
+
+  for (const candidate of planned) {
+    const conflict = data.slots.some(current =>
+      current.lecturerId === lecturerId &&
+      current.active &&
+      !current.recurring &&
+      overlaps(candidate, current)
+    )
+    if (conflict) throw new Error(`The recurring schedule overlaps an existing slot on ${candidate.date}.`)
+  }
+
+  let changed = false
+  const retained = new Set()
+  for (const candidate of planned) {
+    const matches = futureExisting.filter(current => slotKey(current) === slotKey(candidate))
+    const current = matches.find(slot => slot.booked > 0) || matches[0]
+    if (current) {
+      retained.add(current.id)
+      if (current.booked === 0 && (
+        !sameSlotState(current, candidate) ||
+        !current.active
+      )) {
+        Object.assign(current, candidate, { id: current.id })
+        changed = true
+      }
+      for (const duplicate of matches) {
+        if (duplicate.id !== current.id && duplicate.booked === 0 && duplicate.active) {
+          duplicate.active = false
+          changed = true
+        }
+      }
+    } else {
+      candidate.id = Date.now() + data.slots.length + planned.indexOf(candidate)
+      data.slots.push(candidate)
+      changed = true
+    }
+  }
+
+  for (const current of futureExisting) {
+    if (!retained.has(current.id) && current.booked === 0 && current.active) {
+      current.active = false
+      changed = true
+    }
+  }
+  return changed
+}
+
+export async function getRecurringSchedule(lecturerId) {
+  if (useApi) return (await http.get('/availability-slots/schedule')).data
+  const data = read()
+  reconcileDemoAvailability(data, Number(lecturerId))
+  write(data)
+  return {
+    weekly: data.recurringAvailability[lecturerId] || null,
+    exceptions: (data.availabilityOverrides[lecturerId] || [])
+      .filter(item => item.date >= dateKey(new Date()))
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }
+}
+
+export async function saveWeeklyAvailability(lecturerId, weekly) {
+  if (useApi) return (await http.put('/availability-slots/weekly', weekly)).data
+  const data = read()
+  const previous = data.recurringAvailability[lecturerId]
+  data.recurringAvailability[lecturerId] = weekly
+  try {
+    reconcileDemoAvailability(data, Number(lecturerId))
+  } catch (error) {
+    if (previous) data.recurringAvailability[lecturerId] = previous
+    else delete data.recurringAvailability[lecturerId]
+    throw error
+  }
+  write(data)
+  return {
+    weekly,
+    exceptions: (data.availabilityOverrides[lecturerId] || [])
+      .filter(item => item.date >= dateKey(new Date()))
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }
+}
+
+export async function saveDateOverride(lecturerId, date, override) {
+  if (useApi) return (await http.put(`/availability-slots/exceptions/${date}`, override)).data
+  const data = read()
+  if (!data.recurringAvailability[lecturerId]) throw new Error('Save a weekly schedule before adding date changes.')
+  if (!validDateKey(date) || date < dateKey(new Date())) {
+    throw new Error('Availability date changes must be scheduled for today or later.')
+  }
+  if (!['UNAVAILABLE', 'REPLACE', 'ADD'].includes(override.type)) {
+    throw new Error('Choose unavailable, replace, or add availability for this date.')
+  }
+  if (override.type === 'UNAVAILABLE' && override.ranges.length) {
+    throw new Error('An unavailable date cannot include time ranges.')
+  }
+  if (override.type !== 'UNAVAILABLE') {
+    if (!override.ranges.length) throw new Error('Add at least one time range for this date change.')
+    validateDemoRanges(override.ranges)
+  }
+  const existing = data.availabilityOverrides[lecturerId] || []
+  const next = [...existing.filter(item => item.date !== date), { ...override, date }]
+  data.availabilityOverrides[lecturerId] = next
+  try {
+    reconcileDemoAvailability(data, Number(lecturerId))
+  } catch (error) {
+    data.availabilityOverrides[lecturerId] = existing
+    throw error
+  }
+  write(data)
+  return {
+    weekly: data.recurringAvailability[lecturerId],
+    exceptions: next.filter(item => item.date >= dateKey(new Date())).sort((a, b) => a.date.localeCompare(b.date))
+  }
+}
+
+export async function removeDateOverride(lecturerId, date) {
+  if (useApi) return (await http.delete(`/availability-slots/exceptions/${date}`)).data
+  const data = read()
+  const existing = data.availabilityOverrides[lecturerId] || []
+  const next = existing.filter(item => item.date !== date)
+  data.availabilityOverrides[lecturerId] = next
+  try {
+    reconcileDemoAvailability(data, Number(lecturerId))
+  } catch (error) {
+    data.availabilityOverrides[lecturerId] = existing
+    throw error
+  }
+  write(data)
+  return {
+    weekly: data.recurringAvailability[lecturerId] || null,
+    exceptions: next.filter(item => item.date >= dateKey(new Date())).sort((a, b) => a.date.localeCompare(b.date))
+  }
+}
+
 export async function updateSlot(id, slot) {
   if (useApi) return (await http.patch(`/availability-slots/${id}`, slot)).data
   const data = read()

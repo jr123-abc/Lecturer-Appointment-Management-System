@@ -17,7 +17,7 @@ public record RegisterRequest(
         @NotBlank @Size(max = 100) String department,
         @NotBlank @Pattern(regexp = "STUDENT|LECTURER") String role,
         @Size(max = 30) String studentNumber,
-        @Min(1) @Max(8) Integer studyYear,
+        @Min(1) @Max(4) Integer studyYear,
         @Size(max = 20) String phone,
         @Size(max = 100) String title,
         @Size(max = 500) String bio) {

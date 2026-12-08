@@ -21,5 +21,7 @@ export const initialData = {
   notifications: [
     { id: 1, userId: 1, message: 'Your appointment request has been submitted.', read: false }
   ],
+  recurringAvailability: {},
+  availabilityOverrides: {},
   departments: ['Computer Science', 'Electronics', 'Mathematics']
 }

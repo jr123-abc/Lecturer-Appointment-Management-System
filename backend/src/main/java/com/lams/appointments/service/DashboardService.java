@@ -34,18 +34,22 @@ public class DashboardService {
     private final NotificationService notifications;
     private final TimeHelper time;
     private final DtoMapper mapper;
+    private final RecurringAvailabilityService recurring;
 
     public DashboardService(UserRepository userRepo, SlotRepository slotRepo, AppointmentRepository appointmentRepo,
-                            NotificationService notifications, TimeHelper time, DtoMapper mapper) {
+                            NotificationService notifications, TimeHelper time, DtoMapper mapper,
+                            RecurringAvailabilityService recurring) {
         this.userRepo = userRepo;
         this.slotRepo = slotRepo;
         this.appointmentRepo = appointmentRepo;
         this.notifications = notifications;
         this.time = time;
         this.mapper = mapper;
+        this.recurring = recurring;
     }
 
     public OverviewResponse overview(AppUser me) {
+        recurring.ensureUpcomingSlots();
         List<Appointment> appointments;
         List<AvailabilitySlot> slots;
         List<UserResponse> users;
