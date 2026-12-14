@@ -66,6 +66,51 @@ class RecurringAvailabilityServiceTest {
     }
 
     @Test
+    void weeklyDefaultsDoNotChangeAnIndividuallyCustomizedSlot() {
+        Long lecturerId = 17L;
+        TimeHelper time = new TimeHelper("Asia/Colombo");
+        LocalDate slotDate = time.today().plusDays(1);
+        RecurringAvailability schedule = schedule(lecturerId, List.of(
+                new RecurringAvailability.WeeklyRange(slotDate.getDayOfWeek(), "09:00", "10:00")));
+        schedule.setSlotMinutes(30);
+        AvailabilitySlot customized = new AvailabilitySlot();
+        customized.setId(88L);
+        customized.setLecturerId(lecturerId);
+        customized.setDate(slotDate.toString());
+        customized.setStart("09:00");
+        customized.setEnd("09:40");
+        customized.setMode("Online");
+        customized.setLocation("Virtual meeting");
+        customized.setCapacity(4);
+        customized.setRecurring(true);
+        customized.setSettingsOverride(true);
+
+        RecurringAvailabilityRepository schedules = mock(RecurringAvailabilityRepository.class);
+        AvailabilityOverrideRepository overrides = mock(AvailabilityOverrideRepository.class);
+        SlotRepository slots = mock(SlotRepository.class);
+        MongoTemplate mongo = mock(MongoTemplate.class);
+        when(schedules.findByLecturerId(lecturerId)).thenReturn(Optional.of(schedule));
+        when(overrides.findByLecturerId(lecturerId)).thenReturn(List.of());
+        when(slots.findByLecturerIdAndDateGreaterThanEqualAndDateLessThan(
+                lecturerId, time.today().toString(), time.today().plusDays(90).toString()))
+                .thenReturn(List.of(customized));
+
+        RecurringAvailabilityRequest defaults = new RecurringAvailabilityRequest(
+                List.of(new WeeklyRangeRequest(slotDate.getDayOfWeek(), "09:00", "10:00")),
+                20, "Physical", "Room B204", 1);
+        service(schedules, overrides, slots, mongo, sequences(), time)
+                .saveWeeklySchedule(lecturer(lecturerId), defaults);
+
+        assertEquals("Online", customized.getMode());
+        assertEquals("Virtual meeting", customized.getLocation());
+        assertEquals(4, customized.getCapacity());
+        assertEquals("09:40", customized.getEnd());
+        assertTrue(customized.isSettingsOverride());
+        verify(mongo, never()).findAndModify(any(Query.class), any(Update.class),
+                any(FindAndModifyOptions.class), eq(AvailabilitySlot.class));
+    }
+
+    @Test
     void unavailableOverrideSkipsOnlyItsDate() {
         Long lecturerId = 13L;
         TimeHelper time = new TimeHelper("Asia/Colombo");

@@ -21,6 +21,7 @@ public class AvailabilitySlot {
     private boolean active = true;
     private boolean recurring;
     private boolean dateOverride;
+    private boolean settingsOverride;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -46,4 +47,6 @@ public class AvailabilitySlot {
     public void setRecurring(boolean recurring) { this.recurring = recurring; }
     public boolean isDateOverride() { return dateOverride; }
     public void setDateOverride(boolean dateOverride) { this.dateOverride = dateOverride; }
+    public boolean isSettingsOverride() { return settingsOverride; }
+    public void setSettingsOverride(boolean settingsOverride) { this.settingsOverride = settingsOverride; }
 }

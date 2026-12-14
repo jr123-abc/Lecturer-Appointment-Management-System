@@ -100,18 +100,27 @@ public class SlotService {
         AvailabilitySlot slot = slotRepo.findById(id)
                 .filter(existing -> existing.getLecturerId().equals(lecturer.getId()))
                 .orElseThrow(() -> ApiException.notFound("Availability slot not found."));
-        if (slot.isRecurring()) {
-            throw ApiException.conflict("Recurring slots must be changed through the weekly schedule or date overrides.");
-        }
         if (slot.getBooked() > 0) {
             throw ApiException.conflict("A slot with existing bookings cannot be edited.");
         }
         AvailabilitySlot updated = fromRequest(lecturer.getId(), request);
+        if (slot.isRecurring()
+                && (!slot.getDate().equals(updated.getDate()) || !slot.getStart().equals(updated.getStart()))) {
+            throw ApiException.badRequest("A recurring slot's date and start time cannot be changed individually.");
+        }
         updated.setId(id);
         updated.setBooked(slot.getBooked());
+        updated.setRecurring(slot.isRecurring());
+        updated.setDateOverride(slot.isDateOverride());
+        updated.setSettingsOverride(slot.isRecurring() || slot.isSettingsOverride());
         validateSlot(updated, id, slotRepo.findByLecturerId(lecturer.getId()));
-        recurring.assertNoRecurringConflict(
-                lecturer.getId(), updated.getDate(), updated.getStart(), updated.getEnd());
+        if (slot.isRecurring()) {
+            recurring.assertSlotOverrideWithinAvailability(
+                    lecturer.getId(), updated.getDate(), updated.getStart(), updated.getEnd());
+        } else {
+            recurring.assertNoRecurringConflict(
+                    lecturer.getId(), updated.getDate(), updated.getStart(), updated.getEnd());
+        }
         return slotRepo.save(updated);
     }
 
