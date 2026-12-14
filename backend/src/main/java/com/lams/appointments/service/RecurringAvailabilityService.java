@@ -182,6 +182,22 @@ public class RecurringAvailabilityService {
         }
     }
 
+    public void assertSlotOverrideWithinAvailability(Long lecturerId, String date, String start, String end) {
+        RecurringAvailability schedule = scheduleRepo.findByLecturerId(lecturerId)
+                .orElseThrow(() -> ApiException.badRequest("Save a weekly schedule before editing recurring slots."));
+        LocalDate slotDate = parseDate(date);
+        LocalTime slotStart = LocalTime.parse(start);
+        LocalTime slotEnd = LocalTime.parse(end);
+        List<RecurringAvailability.TimeRange> ranges = rangesForDate(
+                schedule, slotDate, overrideRepo.findByLecturerId(lecturerId));
+        boolean contained = ranges.stream().anyMatch(range ->
+                !slotStart.isBefore(LocalTime.parse(range.getStart()))
+                        && !slotEnd.isAfter(LocalTime.parse(range.getEnd())));
+        if (!contained) {
+            throw ApiException.badRequest("A customized slot must stay within its scheduled availability range.");
+        }
+    }
+
     private void reconcile(Long lecturerId, RecurringAvailability schedule, List<AvailabilityOverride> overrides) {
         LocalDate today = time.today();
         LocalDate windowEnd = today.plusDays(BOOKING_WINDOW_DAYS);
@@ -197,7 +213,15 @@ public class RecurringAvailabilityService {
         List<AvailabilitySlot> futureExisting = existing.stream()
                 .filter(slot -> time.slotStart(slot.getDate(), slot.getStart()).isAfter(Instant.now()))
                 .toList();
-        List<AvailabilitySlot> planned = planSlots(lecturerId, schedule, overrides, today, windowEnd);
+        List<AvailabilitySlot> planned = new ArrayList<>(planSlots(lecturerId, schedule, overrides, today, windowEnd));
+        List<AvailabilitySlot> customizedSlots = futureExisting.stream()
+                .filter(slot -> slot.isRecurring() && slot.isActive() && slot.isSettingsOverride())
+                .toList();
+        planned.removeIf(candidate -> customizedSlots.stream()
+                .noneMatch(slot -> slotKey(slot).equals(slotKey(candidate)))
+                && customizedSlots.stream().anyMatch(slot -> slot.getDate().equals(candidate.getDate())
+                        && AppointmentRules.overlaps(slot.getDate(), slot.getStart(), slot.getEnd(),
+                                candidate.getDate(), candidate.getStart(), candidate.getEnd())));
         Map<String, AvailabilitySlot> plannedByKey = new HashMap<>();
         for (AvailabilitySlot slot : planned) {
             if (plannedByKey.put(slotKey(slot), slot) != null) {
@@ -210,7 +234,8 @@ public class RecurringAvailabilityService {
                 continue;
             }
             AvailabilitySlot replacement = plannedByKey.get(slotKey(current));
-            if (replacement == null || !sameBookableConfiguration(current, replacement)) {
+            if (replacement == null
+                    || (!current.isSettingsOverride() && !sameBookableConfiguration(current, replacement))) {
                 throw ApiException.conflict(
                         "This change would affect a booked appointment. Cancel or move that appointment first.");
             }
@@ -268,7 +293,14 @@ public class RecurringAvailabilityService {
                 continue;
             }
             retainedIds.add(retained.getId());
-            if (retained.getBooked() == 0 && !sameConfiguration(retained, plannedSlot)) {
+            if (retained.isSettingsOverride()) {
+                if (retained.getBooked() == 0
+                        && (!retained.isActive() || retained.isDateOverride() != plannedSlot.isDateOverride())) {
+                    updateSettingsOverrideState(retained, plannedSlot.isDateOverride());
+                } else if (retained.isDateOverride() != plannedSlot.isDateOverride()) {
+                    updateDateOverrideMarker(retained, plannedSlot.isDateOverride());
+                }
+            } else if (retained.getBooked() == 0 && !sameConfiguration(retained, plannedSlot)) {
                 updateUnbooked(retained, plannedSlot, true);
             } else if (retained.getBooked() == 0 && !retained.isActive()) {
                 updateUnbooked(retained, plannedSlot, true);
@@ -423,6 +455,7 @@ public class RecurringAvailabilityService {
                 .set("location", planned.getLocation())
                 .set("capacity", planned.getCapacity())
                 .set("recurring", true)
+                .set("settingsOverride", false)
                 .set("dateOverride", planned.isDateOverride())
                 .set("active", active);
         AvailabilitySlot updated = mongo.findAndModify(query, update,
@@ -435,7 +468,21 @@ public class RecurringAvailabilityService {
         existing.setMode(planned.getMode());
         existing.setLocation(planned.getLocation());
         existing.setCapacity(planned.getCapacity());
+        existing.setSettingsOverride(false);
         existing.setDateOverride(planned.isDateOverride());
+    }
+
+    private void updateSettingsOverrideState(AvailabilitySlot existing, boolean dateOverride) {
+        Query query = new Query(Criteria.where("_id").is(existing.getId()).and("booked").is(0));
+        Update update = new Update().set("active", true).set("dateOverride", dateOverride);
+        AvailabilitySlot updated = mongo.findAndModify(query, update,
+                FindAndModifyOptions.options().returnNew(true), AvailabilitySlot.class);
+        if (updated == null) {
+            throw ApiException.conflict(
+                    "A booking was just made for this slot. Refresh the schedule before changing it.");
+        }
+        existing.setActive(true);
+        existing.setDateOverride(dateOverride);
     }
 
     private void deactivateUnbooked(AvailabilitySlot existing) {
@@ -474,7 +521,7 @@ public class RecurringAvailabilityService {
     }
 
     private String slotKey(AvailabilitySlot slot) {
-        return slot.getDate() + "|" + slot.getStart() + "|" + slot.getEnd();
+        return slot.getDate() + "|" + slot.getStart();
     }
 
     private LocalDate parseDate(String rawDate) {

@@ -252,7 +252,7 @@ const minutesOf = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3
 const timeOf = value => `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
 const overlaps = (a, b) => a.date === b.date && a.start < b.end && b.start < a.end
 const isFutureSlot = slot => new Date(`${slot.date}T${slot.start}:00`).getTime() > Date.now()
-const slotKey = slot => `${slot.date}|${slot.start}|${slot.end}`
+const slotKey = slot => `${slot.date}|${slot.start}`
 const sameSlotConfiguration = (a, b) =>
   a.date === b.date &&
   a.start === b.start &&
@@ -351,6 +351,7 @@ function reconcileDemoAvailability(data, lecturerId) {
           booked: 0,
           active: true,
           recurring: true,
+          settingsOverride: false,
           dateOverride: isDemoDateOverrideSlot(
             weekly, overrides, date, timeOf(minute), timeOf(minute + Number(weekly.slotMinutes)))
         }
@@ -362,12 +363,22 @@ function reconcileDemoAvailability(data, lecturerId) {
   const futureExisting = data.slots.filter(slot =>
     slot.lecturerId === lecturerId && slot.recurring && isFutureSlot(slot)
   )
+  const customizedSlots = futureExisting.filter(slot => slot.active && slot.settingsOverride)
+  for (let index = planned.length - 1; index >= 0; index -= 1) {
+    const candidate = planned[index]
+    const isCustomizedSlot = customizedSlots.some(slot => slotKey(slot) === slotKey(candidate))
+    if (!isCustomizedSlot && customizedSlots.some(slot =>
+      slot.date === candidate.date && overlaps(slot, candidate)
+    )) {
+      planned.splice(index, 1)
+    }
+  }
   const plannedByKey = new Map(planned.map(slot => [slotKey(slot), slot]))
 
   for (const current of futureExisting) {
     if (current.booked > 0) {
       const replacement = plannedByKey.get(slotKey(current))
-      if (!replacement || !sameSlotConfiguration(current, replacement)) {
+      if (!replacement || (!current.settingsOverride && !sameSlotConfiguration(current, replacement))) {
         throw new Error('This change would affect a booked appointment. Cancel or move that appointment first.')
       }
     }
@@ -390,7 +401,16 @@ function reconcileDemoAvailability(data, lecturerId) {
     const current = matches.find(slot => slot.booked > 0) || matches[0]
     if (current) {
       retained.add(current.id)
-      if (current.booked === 0 && (
+      if (current.settingsOverride) {
+        if (current.booked === 0 && !current.active) {
+          current.active = true
+          changed = true
+        }
+        if (Boolean(current.dateOverride) !== Boolean(candidate.dateOverride)) {
+          current.dateOverride = candidate.dateOverride
+          changed = true
+        }
+      } else if (current.booked === 0 && (
         !sameSlotState(current, candidate) ||
         !current.active
       )) {
@@ -511,6 +531,16 @@ export async function updateSlot(id, slot) {
   const current = data.slots.find(existing => existing.id === Number(id))
   if (!current) throw new Error('Availability slot not found.')
   if (current.booked > 0) throw new Error('A slot with existing bookings cannot be edited.')
+  if (current.recurring) {
+    const weekly = data.recurringAvailability[current.lecturerId]
+    if (!weekly) throw new Error('Save a weekly schedule before editing recurring slots.')
+    const overrides = data.availabilityOverrides[current.lecturerId] || []
+    const date = new Date(`${slot.date}T12:00:00`)
+    const ranges = demoRangesForDate(weekly, overrides, date)
+    if (!ranges.some(range => slot.start >= range.start && slot.end <= range.end)) {
+      throw new Error('A customized slot must stay within its scheduled availability range.')
+    }
+  }
   const conflict = data.slots.some(existing =>
     existing.id !== current.id &&
     existing.lecturerId === current.lecturerId &&
@@ -520,7 +550,9 @@ export async function updateSlot(id, slot) {
     existing.start < slot.end
   )
   if (conflict) throw new Error('This availability overlaps an existing slot.')
-  Object.assign(current, slot)
+  Object.assign(current, slot, {
+    settingsOverride: current.recurring ? true : Boolean(current.settingsOverride)
+  })
   write(data)
   return current
 }

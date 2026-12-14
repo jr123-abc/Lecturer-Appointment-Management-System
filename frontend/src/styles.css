@@ -569,6 +569,22 @@
   background: #f7f9fd;
 }
 
+.weekly-defaults-heading {
+  margin-top: 20px;
+}
+
+.weekly-defaults-heading h4 {
+  margin: 0 0 5px;
+  color: #35415a;
+  font: 700 13px Manrope;
+}
+
+.weekly-defaults-heading p {
+  margin: 0;
+  color: #8490a4;
+  font-size: 11px;
+}
+
 .weekly-settings label,
 .date-exception-form > label {
   display: grid;
@@ -694,6 +710,26 @@
   margin-top: 0;
 }
 
+.slot-filter-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.slot-filter-row label {
+  display: grid;
+  gap: 6px;
+  color: #69768c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.slot-filter-row input {
+  padding: 9px 10px;
+  font-size: 12px;
+}
+
 .upcoming-slot-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -702,6 +738,7 @@
 
 .upcoming-slot-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-width: 0;
   gap: 9px;
@@ -717,8 +754,750 @@
 }
 
 .upcoming-slot-card .slot-summary {
-  flex: 1;
+  flex: 1 1 calc(100% - 60px);
   min-width: 0;
+}
+
+/* Lecturer availability tabs */
+.availability-tabs {
+display: flex;
+gap: 7px;
+margin: 0 0 22px;
+padding: 5px;
+border: 1px solid #e5eaf2;
+border-radius: 11px;
+background: #fff;
+width: fit-content;
+max-width: 100%;
+}
+
+.availability-tab {
+border: 0;
+border-radius: 8px;
+background: transparent;
+color: #64728a;
+padding: 10px 15px;
+font-size: 12px;
+font-weight: 700;
+white-space: nowrap;
+}
+
+.availability-tab:hover {
+background: #f5f7fc;
+color: #344a8d;
+}
+
+.availability-tab.active {
+background: #4569d8;
+color: #fff;
+box-shadow: 0 3px 9px #4569d833;
+}
+
+.availability-tab-panel {
+min-width: 0;
+}
+
+.availability-tab-panel .muted,
+.availability-tab-panel .no-range,
+.availability-tab-panel .availability-count,
+.availability-tab-panel .weekly-day-ranges label span,
+.availability-tab-panel .slot-booking-count {
+color: #68768d;
+}
+
+.weekly-layout {
+display: grid;
+grid-template-columns: minmax(0, 1.65fr) minmax(270px, 0.75fr);
+align-items: start;
+gap: 18px;
+}
+
+.weekly-list-panel,
+.weekly-default-settings {
+min-width: 0;
+}
+
+.weekly-list-panel .availability-section-heading {
+margin-bottom: 17px;
+}
+
+.weekly-list-panel .availability-section-heading h3,
+.weekly-default-settings h3 {
+margin: 5px 0;
+}
+
+.copy-weekday-controls {
+display: flex;
+align-items: flex-end;
+flex-wrap: wrap;
+gap: 10px;
+margin-bottom: 13px;
+padding: 12px;
+border: 1px solid #e8edf5;
+border-radius: 9px;
+background: #f8faff;
+}
+
+.copy-weekday-controls label,
+.slot-week-controls label {
+display: grid;
+gap: 5px;
+color: #5f6e86;
+font-size: 11px;
+font-weight: 700;
+}
+
+.copy-weekday-controls select,
+.slot-week-controls input {
+padding: 8px 10px;
+font-size: 12px;
+}
+
+.copy-weekday-controls small {
+flex: 1 1 180px;
+padding-bottom: 8px;
+color: #68768d;
+font-size: 10px;
+}
+
+.secondary-button {
+min-height: 36px;
+border: 1px solid #dce4f2;
+border-radius: 7px;
+padding: 8px 12px;
+background: #fff;
+color: #465a92;
+font-size: 11px;
+font-weight: 700;
+}
+
+.secondary-button:hover:not(:disabled) {
+border-color: #9aace0;
+background: #f6f8ff;
+}
+
+.secondary-button:disabled {
+cursor: not-allowed;
+opacity: .5;
+}
+
+.weekly-days-list {
+display: grid;
+gap: 8px;
+}
+
+.weekly-day-row {
+display: grid;
+grid-template-columns: 86px minmax(0, 1fr) 58px;
+align-items: center;
+gap: 14px;
+min-width: 0;
+padding: 12px 13px;
+border: 1px solid #e9edf4;
+border-radius: 10px;
+background: #fff;
+}
+
+.weekly-day-row.day-unavailable {
+grid-template-columns: 86px minmax(0, 1fr);
+background: #fafbfe;
+}
+
+.weekly-day-row.day-unavailable .availability-count {
+display: none;
+}
+
+.weekly-day-control {
+display: grid;
+justify-items: start;
+gap: 7px;
+}
+
+.weekly-day-control > b {
+color: #2d3b54;
+font: 700 13px Manrope;
+}
+
+.day-toggle {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+border: 0;
+background: transparent;
+color: #68768d;
+padding: 0;
+font-size: 10px;
+font-weight: 700;
+}
+
+.toggle-track {
+display: inline-flex;
+align-items: center;
+width: 30px;
+height: 17px;
+border-radius: 12px;
+padding: 2px;
+background: #cbd3df;
+transition: background .15s ease;
+}
+
+.toggle-track > span {
+width: 13px;
+height: 13px;
+border-radius: 50%;
+background: white;
+transition: transform .15s ease;
+}
+
+.day-toggle.on {
+color: #2f59bd;
+}
+
+.day-toggle.on .toggle-track {
+background: #5576dc;
+}
+
+.day-toggle.on .toggle-track > span {
+transform: translateX(13px);
+}
+
+.weekly-day-ranges {
+min-width: 0;
+}
+
+.compact-range-list {
+display: grid;
+gap: 8px;
+}
+
+.compact-weekly-range {
+display: grid;
+grid-template-columns: minmax(135px, 1fr) 18px minmax(135px, 1fr) 34px;
+align-items: end;
+gap: 9px;
+min-width: 0;
+}
+
+.compact-weekly-range label {
+display: grid;
+min-width: 0;
+gap: 5px;
+color: #5f6e86;
+font-size: 10px;
+font-weight: 700;
+}
+
+.compact-weekly-range input[type="time"] {
+width: 100%;
+min-width: 135px;
+padding: 9px 10px;
+font-size: 12px;
+}
+
+.range-separator {
+padding-bottom: 10px;
+color: #68768d;
+font-size: 10px;
+text-align: center;
+}
+
+.compact-weekly-range .remove-range {
+width: 34px;
+height: 36px;
+margin-bottom: 0;
+}
+
+.weekly-day-ranges .add-range {
+margin-top: 7px;
+}
+
+.unavailable-line {
+margin: 2px 0;
+color: #77849a;
+font-size: 12px;
+}
+
+.weekly-day-row .availability-count {
+color: #66748b;
+font-size: 10px;
+text-align: right;
+white-space: nowrap;
+}
+
+.weekly-default-settings {
+position: sticky;
+top: 16px;
+}
+
+.weekly-default-settings .weekly-settings {
+grid-template-columns: 1fr;
+gap: 13px;
+margin-top: 18px;
+padding: 0;
+background: transparent;
+}
+
+.weekly-save-bar {
+position: sticky;
+bottom: 0;
+z-index: 2;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 16px;
+margin-top: 15px;
+padding: 13px 17px;
+border: 1px solid #e4e9f2;
+border-radius: 11px;
+background: #ffffffed;
+box-shadow: 0 -7px 24px #26385a12;
+backdrop-filter: blur(8px);
+}
+
+.weekly-save-bar .muted {
+color: #68768d;
+font-size: 11px;
+}
+
+.date-changes-grid {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+align-items: stretch;
+gap: 18px;
+}
+
+.date-change-panel {
+display: flex;
+flex-direction: column;
+min-width: 0;
+}
+
+.date-change-panel .availability-section-heading {
+align-items: flex-start;
+margin-bottom: 20px;
+}
+
+.date-change-form {
+display: grid;
+gap: 15px;
+}
+
+.date-change-form > label {
+display: grid;
+gap: 7px;
+color: #5f6e86;
+font-size: 11px;
+font-weight: 700;
+}
+
+.date-change-form > label input,
+.date-change-form > label select {
+width: 100%;
+padding: 10px 11px;
+font-size: 12px;
+}
+
+.formatted-date {
+color: #68768d;
+font-size: 10px;
+font-weight: 500;
+}
+
+.date-change-form .exception-range-list {
+display: grid;
+gap: 9px;
+}
+
+.date-change-form .compact-weekly-range {
+grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+}
+
+.date-change-form .compact-weekly-range label span {
+color: #68768d;
+font-size: 10px;
+}
+
+.date-change-help {
+margin: 0;
+color: #68768d;
+font-size: 11px;
+line-height: 1.5;
+}
+
+.date-change-form > .primary {
+justify-self: start;
+}
+
+.exceptions-panel .exception-list {
+display: grid;
+align-content: start;
+gap: 9px;
+}
+
+.exceptions-panel .exception-card {
+display: grid;
+grid-template-columns: minmax(100px, auto) minmax(0, 1fr) auto;
+align-items: center;
+gap: 12px;
+}
+
+.exceptions-panel .exception-date b {
+color: #34415a;
+font-size: 12px;
+white-space: nowrap;
+}
+
+.exceptions-panel .exception-detail {
+display: grid;
+gap: 4px;
+min-width: 0;
+}
+
+.exceptions-panel .exception-detail small {
+overflow-wrap: anywhere;
+color: #68768d;
+font-size: 10px;
+}
+
+.date-changes-empty {
+display: grid;
+flex: 1;
+align-content: center;
+justify-items: center;
+gap: 9px;
+min-height: 220px;
+padding: 24px;
+color: #65738a;
+text-align: center;
+}
+
+.date-changes-empty svg {
+color: #7186c8;
+}
+
+.date-changes-empty b {
+color: #3c4a62;
+font-size: 13px;
+}
+
+.date-changes-empty p {
+margin: 0;
+color: #68768d;
+font-size: 11px;
+}
+
+.slot-week-controls {
+display: grid;
+grid-template-columns: auto minmax(150px, 1fr) auto minmax(170px, 220px) auto;
+align-items: end;
+gap: 12px;
+margin-bottom: 21px;
+padding-bottom: 16px;
+border-bottom: 1px solid #edf0f5;
+}
+
+.slot-week-controls > b {
+color: #34415a;
+font: 700 13px Manrope;
+text-align: center;
+}
+
+.slot-week-controls label small {
+color: #68768d;
+font-size: 10px;
+font-weight: 500;
+}
+
+.clear-slot-date {
+margin: 0;
+padding: 8px 3px;
+white-space: nowrap;
+}
+
+.slot-date-groups {
+display: grid;
+gap: 20px;
+}
+
+.slot-date-group h4 {
+margin: 0 0 10px;
+color: #34415a;
+font: 700 14px Manrope;
+}
+
+.slot-tile-grid {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 11px;
+}
+
+.slot-tile {
+min-width: 0;
+padding: 14px;
+border: 1px solid #e7ebf3;
+border-radius: 10px;
+background: #fff;
+transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.slot-tile.has-bookings {
+border-color: #f0d7a7;
+background: #fffdf8;
+}
+
+.slot-tile.is-full {
+border-color: #eab9bd;
+background: #fff8f8;
+}
+
+.slot-tile-topline,
+.slot-tile-footer {
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.slot-tile-topline {
+justify-content: space-between;
+}
+
+.slot-tile .tag {
+padding: 4px 7px;
+font-size: 10px;
+}
+
+.slot-tile-time {
+color: #2e3b52;
+font-size: 13px;
+white-space: nowrap;
+}
+
+.slot-tile-meta {
+display: flex;
+flex-wrap: wrap;
+gap: 5px;
+margin: 10px 0 13px;
+color: #596980;
+font-size: 11px;
+line-height: 1.5;
+}
+
+.slot-tile-meta span:last-child {
+overflow-wrap: anywhere;
+}
+
+.slot-tile-footer {
+flex-wrap: wrap;
+min-height: 25px;
+}
+
+.slot-booking-count {
+color: #64728a;
+font-size: 10px;
+}
+
+.slot-state-badge {
+display: inline-block;
+border-radius: 5px;
+padding: 4px 6px;
+font-size: 9px;
+font-weight: 700;
+}
+
+.slot-state-badge.full {
+background: #ffeded;
+color: #ad4b55;
+}
+
+.slot-state-badge.booked {
+background: #fff2d9;
+color: #946515;
+}
+
+.slot-state-badge.customized {
+background: #edf2ff;
+color: #4b63ad;
+}
+
+.slot-tile-footer .slot-edit-button {
+margin-left: auto;
+}
+
+.slots-empty {
+min-height: 260px;
+}
+
+.slot-modal-actions {
+justify-content: flex-end;
+}
+
+@media (max-width: 1050px) {
+.weekly-layout {
+  grid-template-columns: 1fr;
+}
+
+.weekly-default-settings {
+  position: static;
+}
+
+.weekly-default-settings .weekly-settings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.slot-tile-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+}
+
+@media (max-width: 760px) {
+.main-area {
+  --content-gutter: 15px;
+}
+
+.availability-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+.availability-tab {
+  padding: 9px 5px;
+  font-size: 10px;
+}
+
+.weekly-day-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.weekly-day-row.day-unavailable {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.weekly-day-ranges {
+  grid-column: 1 / -1;
+}
+
+.weekly-day-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.weekly-day-row .availability-count {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.compact-weekly-range {
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: end;
+}
+
+.date-change-form .compact-weekly-range {
+  grid-template-columns: minmax(0, 1fr) 34px;
+}
+
+.compact-weekly-range label {
+  grid-column: 1;
+}
+
+.compact-weekly-range label:nth-of-type(2) {
+  grid-row: 2;
+}
+
+.compact-weekly-range .range-separator {
+  display: none;
+}
+
+.compact-weekly-range .remove-range {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.compact-weekly-range input[type="time"] {
+  min-width: 145px;
+  max-width: 100%;
+}
+
+.date-changes-grid {
+  grid-template-columns: 1fr;
+}
+
+.exceptions-panel {
+  min-height: 280px;
+}
+
+.slot-week-controls {
+  grid-template-columns: 1fr 1fr;
+}
+
+.slot-week-controls > b {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.slot-week-controls > .secondary-button:first-child {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.slot-week-controls > .secondary-button:nth-of-type(2) {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.slot-week-controls label {
+  grid-column: 1 / -1;
+}
+
+.slot-week-controls .clear-slot-date {
+  justify-self: start;
+}
+}
+
+@media (max-width: 520px) {
+.weekly-save-bar {
+  align-items: stretch;
+  flex-direction: column;
+  padding: 11px;
+}
+
+.weekly-save-bar .primary {
+  width: 100%;
+}
+
+.weekly-default-settings .weekly-settings {
+  grid-template-columns: 1fr;
+}
+
+.copy-weekday-controls {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.copy-weekday-controls small {
+  padding: 0;
+}
+
+.exceptions-panel .exception-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.exceptions-panel .exception-detail {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.slot-tile-grid {
+  grid-template-columns: 1fr;
+}
+}
+
+.slot-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .upcoming-slot-card .slot-summary b,
@@ -736,6 +1515,17 @@
   color: #929caf;
   font-size: 9px;
   white-space: nowrap;
+}
+
+.slot-edit-button {
+  flex: 0 0 auto;
+  margin-left: 0;
+  padding: 6px;
+}
+
+.slot-edit-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 @media (max-width: 1180px) {
@@ -2496,7 +3286,7 @@ input:focus, select:focus, textarea:focus {
   .sidebar nav { gap: 5px; padding-bottom: 3px; }
   .sidebar nav a { min-height: 38px; border-radius: 9px; }
   .logout { top: 12px; right: 13px; min-height: 36px; }
-  .main-area { margin: 0; padding: 0 16px 30px; }
+  .main-area { --content-gutter: 16px; margin: 0; padding: 0 16px 30px; }
   .topbar { min-height: 76px; height: auto; padding: 14px 0; margin-bottom: 23px; }
   .topbar h1 { font-size: 18px; }
   .top-actions { gap: 9px; }
