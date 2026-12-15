@@ -12,7 +12,6 @@ public interface SlotRepository extends MongoRepository<AvailabilitySlot, Long> 
     List<AvailabilitySlot> findByLecturerIdAndActiveTrueAndDateGreaterThanEqual(Long lecturerId, String date);
     List<AvailabilitySlot> findByActiveTrueAndDateGreaterThanEqual(String date);
 
-    // 'date' field එකට >= සහ < දෙකම ඕන නිසා @Query එකෙන් අතින් ලියලා තියෙනවා
     @Query("{ 'lecturerId': ?0, 'date': { $gte: ?1, $lt: ?2 } }")
     List<AvailabilitySlot> findByLecturerIdAndDateGreaterThanEqualAndDateLessThan(
             Long lecturerId, String startDate, String endDate);
