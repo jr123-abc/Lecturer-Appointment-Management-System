@@ -2361,51 +2361,84 @@ function Profile({ session, onSave }) {
         description="View and update your basic profile information."
       />
 
-      <section className="panel profile-form">
-        <div className="avatar large">
-          {name[0]?.toUpperCase() || 'U'}
-        </div>
+      <div className="profile-layout">
+        <section className="panel profile-form">
+          <div className="avatar large">
+            {name[0]?.toUpperCase() || 'U'}
+          </div>
 
-        <label>
-          Full name
-          <input
-            value={name}
-            onChange={e => {
-              setName(e.target.value)
-              setSaved(false)
+          <label>
+            Full name
+            <input
+              value={name}
+              onChange={e => {
+                setName(e.target.value)
+                setSaved(false)
+              }}
+            />
+          </label>
+
+          <label>
+            Email address
+            <input value={session.email || ''} disabled />
+          </label>
+
+          <label>
+            Role
+            <input value={roleLabel[session.role] || session.role || 'Member'} disabled />
+          </label>
+
+          <button
+            className="primary"
+            disabled={saving || !name.trim()}
+            onClick={async () => {
+              try {
+                setSaving(true)
+                await onSave(name.trim())
+                setSaved(true)
+                toast.success('Profile updated.')
+              } catch (error) {
+                toast.error(error.message || 'Could not update profile.')
+              } finally {
+                setSaving(false)
+              }
             }}
-          />
-        </label>
+          >
+            {saving ? 'Saving...' : 'Save changes'}
+          </button>
+          {saved && <p className="profile-feedback" role="status">Your profile has been updated.</p>}
+        </section>
 
-        <label>
-          Email address
-          <input value={session.email || ''} disabled />
-        </label>
+        <aside className="profile-aside" aria-label="Profile preview and shortcuts">
+          <section className="panel profile-preview">
+            <div className="profile-preview-heading">
+              <span className="eyebrow">LIVE PREVIEW</span>
+              <span className="profile-live-indicator"><i /> Preview</span>
+            </div>
+            <div className="avatar large profile-preview-avatar">
+              {name[0]?.toUpperCase() || 'U'}
+            </div>
+            <h3>{name.trim() || 'Your name'}</h3>
+            <p className="profile-preview-email">{session.email || 'No email address'}</p>
+            <span className="profile-preview-role">{roleLabel[session.role] || session.role || 'Member'}</span>
+            <p className="profile-preview-hint">This is how your profile appears across the portal.</p>
+          </section>
 
-        <label>
-          Role
-          <input value={roleLabel[session.role]} disabled />
-        </label>
-
-        <button
-          className="primary"
-          disabled={saving || !name.trim()}
-          onClick={async () => {
-            try {
-              setSaving(true)
-              await onSave(name.trim())
-              setSaved(true)
-      toast.success('Profile updated.')
-            } catch (error) {
-              toast.error(error.message || 'Could not update profile.')
-            } finally {
-              setSaving(false)
-            }
-          }}
-        >
-          {saving ? 'Saving...' : 'Save changes'}
-        </button>
-      </section>
+          <section className="panel profile-shortcuts">
+            <h3>Quick access</h3>
+            <NavLink to="/appointments">
+              <CalendarDays size={17} />
+              <span>My appointments</span>
+              <ChevronDown size={15} />
+            </NavLink>
+            <NavLink to="/notifications">
+              <Bell size={17} />
+              <span>Notifications</span>
+              <ChevronDown size={15} />
+            </NavLink>
+          </section>
+        </aside>
+      </div>
     </>
   )
 }
