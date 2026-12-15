@@ -4,8 +4,10 @@ import { Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom'
 import {
   CalendarDays, LayoutDashboard, Users, Clock3, Bell, LogOut,
   Search, Check, X, Plus, GraduationCap, Settings, ClipboardList,
-  ChevronDown, User, Eye, EyeOff
+  ChevronDown, User, Eye, EyeOff, CalendarCheck2, CalendarClock,
+  BellRing, UsersRound, ArrowRight, ArrowUpRight, CheckCircle2, Menu
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import {
   getData, login, bookAppointment, updateAppointment,
   markNotificationRead, updateProfile,
@@ -58,24 +60,22 @@ function App() {
     setSession(null)
     setData(null)
     setProfileMenuOpen(false)
-    navigate('/login')
+    navigate('/')
   }
 
   if (!session) {
     return (
       <Routes>
-        <Route
-          path="*"
-          element={
-            <Login
-              onLogin={signIn}
-              onRegister={registerAccount}
-              onForgotPassword={forgotPassword}
-              onVerifyEmail={verifyEmail}
-              onResetPassword={resetPassword}
-            />
-          }
-        />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="*" element={
+          <Login
+            onLogin={signIn}
+            onRegister={registerAccount}
+            onForgotPassword={forgotPassword}
+            onVerifyEmail={verifyEmail}
+            onResetPassword={resetPassword}
+          />
+        } />
       </Routes>
     )
   }
@@ -360,6 +360,208 @@ function App() {
   )
 }
 
+function LandingPage() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const closeMenu = () => setMenuOpen(false)
+
+  return (
+    <div className="landing-page">
+      <header className="landing-header">
+        <div className="landing-nav-wrap">
+          <a className="landing-brand" href="#home" onClick={closeMenu} aria-label="LAMS home">
+            <span className="landing-brand-icon"><GraduationCap size={23} /></span>
+            <span><b>LAMS</b><small>Academic appointments</small></span>
+          </a>
+          <button
+            className="landing-menu-toggle"
+            type="button"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <Menu size={22} />
+          </button>
+          <nav className={`landing-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
+            <a href="#home" onClick={closeMenu}>Home</a>
+            <a href="#about" onClick={closeMenu}>About</a>
+            <a href="#features" onClick={closeMenu}>Features</a>
+            <a href="#contact" onClick={closeMenu}>Contact</a>
+            <div className="landing-nav-actions">
+              <Link className="landing-signin" to="/login" onClick={closeMenu}>Sign In</Link>
+              <Link className="landing-register" to="/register" onClick={closeMenu}>Register</Link>
+            </div>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="landing-hero" id="home">
+          <div className="landing-hero-inner">
+            <div className="landing-hero-copy">
+              <span className="landing-eyebrow"><span /> A better campus connection</span>
+              <h1>Smarter Academic Appointments, Made Simple.</h1>
+              <p>
+                LAMS brings students and lecturers together with a clear,
+                convenient way to request, schedule, and manage academic meetings.
+              </p>
+              <div className="landing-hero-actions">
+                <Link className="landing-button landing-button-primary" to="/register">
+                  Get Started <ArrowRight size={17} />
+                </Link>
+                <Link className="landing-button landing-button-secondary" to="/login">
+                  Sign In
+                </Link>
+              </div>
+              <div className="landing-trust-note">
+                <CheckCircle2 size={16} />
+                <span>Designed for the way university life works</span>
+              </div>
+            </div>
+
+            <div className="landing-hero-art" aria-label="A simple academic appointment workflow">
+              <div className="landing-art-orbit landing-art-orbit-one" />
+              <div className="landing-art-orbit landing-art-orbit-two" />
+              <div className="landing-art-card">
+                <div className="landing-art-card-top">
+                  <span className="landing-art-calendar"><CalendarDays size={21} /></span>
+                  <span className="landing-art-badge">MADE FOR CAMPUS</span>
+                </div>
+                <h2>Time well spent.</h2>
+                <p>Keep academic conversations moving forward.</p>
+                <div className="landing-art-steps">
+                  <div><span className="landing-step-icon"><UsersRound size={17} /></span><span><b>Find the right connection</b><small>Students and lecturers</small></span><CheckCircle2 size={17} /></div>
+                  <div><span className="landing-step-icon"><CalendarCheck2 size={17} /></span><span><b>Agree on a time</b><small>Availability that works</small></span><CheckCircle2 size={17} /></div>
+                  <div><span className="landing-step-icon"><BellRing size={17} /></span><span><b>Stay in the loop</b><small>Updates when it matters</small></span><CheckCircle2 size={17} /></div>
+                </div>
+              </div>
+              <div className="landing-art-float landing-art-float-top"><CalendarClock size={19} /><span>Flexible scheduling</span></div>
+              <div className="landing-art-float landing-art-float-bottom"><span className="landing-live-dot" /> Clear communication</div>
+            </div>
+          </div>
+          <div className="landing-hero-wave" />
+        </section>
+
+        <section className="landing-section landing-about" id="about">
+          <div className="landing-section-heading">
+            <span className="landing-eyebrow">ABOUT LAMS</span>
+            <h2>Make every academic connection easier.</h2>
+            <p>
+              Coordinating time shouldn’t get in the way of learning. LAMS
+              helps your campus handle appointment requests and scheduling in
+              one straightforward place.
+            </p>
+          </div>
+          <div className="landing-about-note">
+            <span className="landing-about-icon"><GraduationCap size={24} /></span>
+            <div>
+              <b>More time for meaningful conversations</b>
+              <p>A purpose-built appointment experience for students, lecturers, and university teams.</p>
+            </div>
+            <ArrowUpRight size={20} />
+          </div>
+        </section>
+
+        <section className="landing-section landing-features-section" id="features">
+          <div className="landing-section-heading">
+            <span className="landing-eyebrow">A CONNECTED CAMPUS</span>
+            <h2>Everything you need to make time.</h2>
+            <p>Simple tools support each step, from finding a lecturer to keeping up with appointment updates.</p>
+          </div>
+          <div className="landing-feature-grid">
+            <article className="landing-feature-card">
+              <span className="landing-feature-icon"><CalendarCheck2 size={22} /></span>
+              <h3>Appointment Booking</h3>
+              <p>Request a meeting with the right lecturer and keep appointment details easy to find.</p>
+              <a href="#how-it-works">Explore the process <ArrowRight size={15} /></a>
+            </article>
+            <article className="landing-feature-card">
+              <span className="landing-feature-icon"><CalendarClock size={22} /></span>
+              <h3>Flexible Scheduling</h3>
+              <p>Coordinate around availability and choose a time that fits busy academic schedules.</p>
+              <a href="#how-it-works">Explore the process <ArrowRight size={15} /></a>
+            </article>
+            <article className="landing-feature-card">
+              <span className="landing-feature-icon"><BellRing size={22} /></span>
+              <h3>Timely Notifications</h3>
+              <p>Stay informed about appointment requests and important changes along the way.</p>
+              <a href="#how-it-works">Explore the process <ArrowRight size={15} /></a>
+            </article>
+            <article className="landing-feature-card">
+              <span className="landing-feature-icon"><UsersRound size={22} /></span>
+              <h3>Academic Connectivity</h3>
+              <p>Bring students and lecturers together for focused, productive conversations.</p>
+              <a href="#how-it-works">Explore the process <ArrowRight size={15} /></a>
+            </article>
+          </div>
+        </section>
+
+        <section className="landing-how-section" id="how-it-works">
+          <div className="landing-section landing-how-inner">
+            <div className="landing-section-heading">
+              <span className="landing-eyebrow">HOW IT WORKS</span>
+              <h2>From request to conversation.</h2>
+              <p>A clear process keeps everyone on the same page.</p>
+            </div>
+            <div className="landing-steps-grid">
+              <article className="landing-how-step">
+                <span className="landing-step-number">01</span>
+                <div className="landing-how-icon"><UsersRound size={22} /></div>
+                <h3>Connect</h3>
+                <p>Find the lecturer or student you need to meet with.</p>
+              </article>
+              <article className="landing-how-step">
+                <span className="landing-step-number">02</span>
+                <div className="landing-how-icon"><CalendarCheck2 size={22} /></div>
+                <h3>Schedule</h3>
+                <p>Send an appointment request that works with availability.</p>
+              </article>
+              <article className="landing-how-step">
+                <span className="landing-step-number">03</span>
+                <div className="landing-how-icon"><BellRing size={22} /></div>
+                <h3>Stay updated</h3>
+                <p>Follow your appointment and keep track of notifications.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-contact-section" id="contact">
+          <div>
+            <span className="landing-eyebrow">GET STARTED WITH LAMS</span>
+            <h2>Make your next academic meeting a little simpler.</h2>
+            <p>Sign in to your account or create one to get started.</p>
+          </div>
+          <div className="landing-contact-actions">
+            <Link className="landing-button landing-button-light" to="/register">Create an account <ArrowRight size={17} /></Link>
+            <Link className="landing-button landing-button-outline" to="/login">Sign In</Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="landing-footer">
+        <div className="landing-footer-main">
+          <a className="landing-brand landing-footer-brand" href="#home">
+            <span className="landing-brand-icon"><GraduationCap size={23} /></span>
+            <span><b>LAMS</b><small>Lecturer Appointment Management System</small></span>
+          </a>
+          <p>Making academic appointments easier for the campus community.</p>
+          <nav aria-label="Footer navigation">
+            <a href="#about">About</a>
+            <a href="#features">Features</a>
+            <a href="#contact">Contact</a>
+            <Link to="/login">Sign In</Link>
+          </nav>
+        </div>
+        <div className="landing-footer-bottom">
+          <span>© {new Date().getFullYear()} LAMS. All rights reserved.</span>
+          <span>Built for better academic connections.</span>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
 function Login({ onLogin, onRegister, onForgotPassword, onVerifyEmail, onResetPassword }) {
   const [email, setEmail] = useState('student@lams.lk')
   const [password, setPassword] = useState('demo123')
@@ -369,6 +571,7 @@ function Login({ onLogin, onRegister, onForgotPassword, onVerifyEmail, onResetPa
   const [authView, setAuthView] = useState(() => {
     if (window.location.pathname.endsWith('/reset-password')) return 'reset'
     if (window.location.pathname.endsWith('/verify-email')) return 'verify'
+    if (window.location.pathname.endsWith('/register')) return 'register'
     return 'login'
   })
   const [showPassword, setShowPassword] = useState(false)
