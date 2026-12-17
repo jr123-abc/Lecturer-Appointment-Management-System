@@ -9,6 +9,7 @@ import com.lams.appointments.model.AvailabilitySlot;
 
 public interface SlotRepository extends MongoRepository<AvailabilitySlot, Long> {
     List<AvailabilitySlot> findByLecturerId(Long lecturerId);
+    List<AvailabilitySlot> findByLecturerIdAndDate(Long lecturerId, String date);
     List<AvailabilitySlot> findByLecturerIdAndActiveTrueAndDateGreaterThanEqual(Long lecturerId, String date);
     List<AvailabilitySlot> findByActiveTrueAndDateGreaterThanEqual(String date);
 

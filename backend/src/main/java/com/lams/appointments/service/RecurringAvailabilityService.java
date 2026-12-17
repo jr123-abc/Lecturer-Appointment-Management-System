@@ -119,6 +119,11 @@ public class RecurringAvailabilityService {
             throw ApiException.badRequest("Add at least one time range for this date change.");
         }
         validateTimeRanges(ranges);
+        if (type.equals(UNAVAILABLE) && slotRepo.findByLecturerIdAndDate(lecturer.getId(), date.toString()).stream()
+                .anyMatch(slot -> slot.getBooked() > 0)) {
+            throw ApiException.conflict(
+                    "You have existing appointments scheduled for this date. Please cancel all the existing appointments before marking this date as unavailable.");
+        }
 
         AvailabilityOverride override = overrideRepo.findByLecturerIdAndDate(lecturer.getId(), date.toString())
                 .orElseGet(() -> {

@@ -13,6 +13,14 @@ http.interceptors.request.use(config => {
   return config
 })
 
+http.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.data?.message) error.message = error.response.data.message
+    return Promise.reject(error)
+  }
+)
+
 const read = () => {
   const saved = localStorage.getItem('lams_demo_data')
   if (!saved) {

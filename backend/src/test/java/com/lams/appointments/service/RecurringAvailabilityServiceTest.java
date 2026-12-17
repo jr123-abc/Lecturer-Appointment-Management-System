@@ -188,7 +188,6 @@ class RecurringAvailabilityServiceTest {
         booked.setLocation("Room B204");
         booked.setCapacity(1);
         booked.setBooked(1);
-        booked.setRecurring(true);
 
         RecurringAvailabilityRepository schedules = mock(RecurringAvailabilityRepository.class);
         AvailabilityOverrideRepository overrides = mock(AvailabilityOverrideRepository.class);
@@ -197,16 +196,16 @@ class RecurringAvailabilityServiceTest {
         when(schedules.findByLecturerId(lecturerId)).thenReturn(Optional.of(schedule));
         when(overrides.findByLecturerIdAndDate(lecturerId, exceptionDate.toString())).thenReturn(Optional.empty());
         when(overrides.findByLecturerId(lecturerId)).thenReturn(List.of());
-        when(slots.findByLecturerIdAndDateGreaterThanEqualAndDateLessThan(
-                lecturerId, time.today().toString(), time.today().plusDays(90).toString()))
-                .thenReturn(List.of(booked));
+        when(slots.findByLecturerIdAndDate(lecturerId, exceptionDate.toString())).thenReturn(List.of(booked));
 
         ApiException error = assertThrows(ApiException.class, () -> service(
                 schedules, overrides, slots, mongo, sequences(), time).saveOverride(
                         lecturer(lecturerId), exceptionDate.toString(),
                         new AvailabilityOverrideRequest("UNAVAILABLE", List.of())));
 
-        assertTrue(error.getMessage().contains("booked appointment"));
+        assertEquals(
+                "You have existing appointments scheduled for this date. Please cancel all the existing appointments before marking this date as unavailable.",
+                error.getMessage());
         verify(mongo, never()).findAndModify(any(Query.class), any(Update.class),
                 any(FindAndModifyOptions.class), eq(AvailabilitySlot.class));
         verify(overrides, never()).save(any());
