@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -61,7 +63,14 @@ public class DashboardService {
         } else if (me.getRole() == Role.LECTURER) {
             appointments = appointmentRepo.findByLecturerId(me.getId());
             slots = slotRepo.findByLecturerId(me.getId());
-            users = List.of(mapper.toUser(me));
+            Set<Long> participantIds = appointments.stream()
+                    .flatMap(appointment -> appointment.getParticipants().stream())
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+            participantIds.add(me.getId());
+            users = userRepo.findAllById(participantIds).stream()
+                    .sorted(Comparator.comparing(AppUser::getId))
+                    .map(mapper::toUser)
+                    .toList();
         } else {
             appointments = appointmentRepo.findAll();
             slots = slotRepo.findAll();
