@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" fill="none">
+  <defs>
+    <linearGradient id="bgGradA" x1="0" y1="0" x2="420" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="100%" stop-color="#EEF2FF"/>
+    </linearGradient>
+    <linearGradient id="navyGradA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#142B4A"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="420" height="260" rx="18" fill="url(#bgGradA)"/>
+  <circle cx="352" cy="52" r="48" fill="#DBEAFE" opacity="0.75"/>
+  <circle cx="64" cy="208" r="52" fill="#CCFBF1" opacity="0.65"/>
+
+  <!-- Dashboard Window -->
+  <rect x="64" y="40" width="292" height="176" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="64" y="40" width="292" height="30" rx="14" fill="#142B4A"/>
+  <rect x="64" y="56" width="292" height="14" fill="#142B4A"/>
+  <circle cx="84" cy="55" r="4" fill="#FCA5A5"/>
+  <circle cx="97" cy="55" r="4" fill="#FCD34D"/>
+  <circle cx="110" cy="55" r="4" fill="#86EFAC"/>
+  <rect x="134" y="50" width="110" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.16"/>
+
+  <!-- KPI Cards -->
+  <rect x="82" y="84" width="78" height="46" rx="9" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <rect x="92" y="94" width="38" height="6" rx="3" fill="#64748B"/>
+  <rect x="92" y="106" width="28" height="12" rx="4" fill="#2563EB"/>
+
+  <rect x="171" y="84" width="78" height="46" rx="9" fill="#F0FDFA" stroke="#99F6E4"/>
+  <rect x="181" y="94" width="42" height="6" rx="3" fill="#64748B"/>
+  <rect x="181" y="106" width="28" height="12" rx="4" fill="#0D9488"/>
+
+  <rect x="260" y="84" width="78" height="46" rx="9" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="270" y="94" width="40" height="6" rx="3" fill="#64748B"/>
+  <rect x="270" y="106" width="28" height="12" rx="4" fill="#142B4A"/>
+
+  <!-- Governance List -->
+  <rect x="82" y="142" width="256" height="24" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <circle cx="98" cy="154" r="5" fill="#0D9488"/>
+  <rect x="112" y="151" width="110" height="6" rx="3" fill="#172B4D"/>
+  <rect x="276" y="148" width="50" height="12" rx="6" fill="#DCFCE7"/>
+
+  <rect x="82" y="174" width="256" height="24" rx="7" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <circle cx="98" cy="186" r="5" fill="#2563EB"/>
+  <rect x="112" y="183" width="94" height="6" rx="3" fill="#172B4D"/>
+  <rect x="276" y="180" width="50" height="12" rx="6" fill="#EFF6FF"/>
+
+  <!-- Shield Badge -->
+  <circle cx="336" cy="194" r="24" fill="url(#navyGradA)"/>
+  <path d="M336 181l11 4v8c0 6.5-4.6 12-11 14-6.4-2-11-7.5-11-14v-8l11-4z" fill="#FFFFFF" fill-opacity="0.2" stroke="#FFFFFF" stroke-width="1.8"/>
+  <path d="M331.5 194l3 3 6-6" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" fill="none">
+  <defs>
+    <linearGradient id="bgGradL" x1="0" y1="0" x2="420" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="navyGradL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#142B4A"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect width="420" height="260" rx="18" fill="url(#bgGradL)"/>
+  <circle cx="72" cy="58" r="46" fill="#CCFBF1" opacity="0.75"/>
+  <circle cx="354" cy="206" r="52" fill="#DBEAFE" opacity="0.65"/>
+
+  <!-- Faculty Office Board -->
+  <rect x="194" y="42" width="168" height="106" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="208" y="56" width="84" height="8" rx="4" fill="#142B4A"/>
+  <rect x="208" y="72" width="140" height="20" rx="6" fill="#F0FDFA" stroke="#99F6E4"/>
+  <circle cx="220" cy="82" r="4" fill="#0D9488"/>
+  <rect x="230" y="79" width="70" height="6" rx="3" fill="#0F766E"/>
+  <rect x="312" y="77" width="28" height="10" rx="5" fill="#0D9488"/>
+
+  <rect x="208" y="100" width="140" height="20" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <circle cx="220" cy="110" r="4" fill="#2563EB"/>
+  <rect x="230" y="107" width="62" height="6" rx="3" fill="#1D4ED8"/>
+  <rect x="312" y="105" width="28" height="10" rx="5" fill="#2563EB"/>
+
+  <!-- Books & Desk -->
+  <rect x="54" y="190" width="312" height="12" rx="6" fill="#CBD5E1"/>
+  <rect x="242" y="176" width="74" height="14" rx="3" fill="#142B4A"/>
+  <rect x="248" y="164" width="64" height="12" rx="3" fill="#0D9488"/>
+
+  <!-- Lecturer Character (stylized) -->
+  <circle cx="126" cy="92" r="22" fill="#142B4A"/>
+  <circle cx="126" cy="96" r="16" fill="#FDE68A"/>
+  <path d="M110 91c4-11 28-11 32 0-6-5-26-5-32 0z" fill="#142B4A"/>
+  <!-- Glasses -->
+  <rect x="115" y="93" width="9" height="6" rx="2" stroke="#142B4A" stroke-width="1.6" fill="#FFFFFF" fill-opacity="0.5"/>
+  <rect x="128" y="93" width="9" height="6" rx="2" stroke="#142B4A" stroke-width="1.6" fill="#FFFFFF" fill-opacity="0.5"/>
+  <line x1="124" y1="96" x2="128" y2="96" stroke="#142B4A" stroke-width="1.6"/>
+  <!-- Torso / Blazer -->
+  <path d="M90 190c0-30 16-50 36-50s36 20 36 50H90z" fill="url(#navyGradL)"/>
+  <path d="M116 140l10 20 10-20" fill="#FFFFFF"/>
+  <path d="M126 144l-4 18 4 6 4-6-4-18z" fill="#0D9488"/>
+
+  <!-- Tablet in hand -->
+  <rect x="148" y="148" width="44" height="30" rx="5" fill="#142B4A"/>
+  <rect x="152" y="152" width="36" height="22" rx="3" fill="#EFF6FF"/>
+  <path d="M162 163l5 5 11-11" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
